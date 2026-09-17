@@ -191,6 +191,7 @@ import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn
 import {onHide, onShareAppMessage, onShow} from "@dcloudio/uni-app";
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
+import { buildCheckSharePath } from "@/utils/sharePath";
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
 
@@ -289,7 +290,9 @@ function resetShareState() {
 function updateShareInfo() {
     shareInfoRef.value = {
         title: courseDetailReactive.title || '课程分享',
-        path: `/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+        // state 不可用时 buildCheckSharePath 返回空串（不落无 state 的 Check 中转页），
+        // 由 onShareAppMessage 统一决定兜底
+        path: buildCheckSharePath(userStore.miniProgramState),
         imageUrl: courseDetailReactive.img || ''
     }
     shareReadyRef.value = true
@@ -517,10 +520,12 @@ onMounted(async ()=>{
         popupStatusReactive.content = `观看考核无法进行提交`
         popupStatusReactive.show = true
     }
+    // 无 state 打开时（分享卡片兜底进入）stateCache 可能为 null，需防取属性抛错
+    const gmIdText = stateCache?.gmId ? String(stateCache.gmId) : ''
     newPopupReactive.mainHeader = courseDetailReactive.title
     newPopupReactive.linkInfo = {
         // linkBelongMgrName:'',
-        linkBelongMgrName:`${stateCache.gmName}[${stateCache.gmId.substring(stateCache.gmId.length-4)}]`,
+        linkBelongMgrName: gmIdText ? `${stateCache.gmName || ''}[${gmIdText.slice(-4)}]` : '',
         linkBelongMgrQRCode:courseDetailReactive.gmQrcodeImgUrl
     }
     newPopupReactive.isShowMgrInfo = examSystemVarReactive.isShowExamMgrInfo
@@ -1251,17 +1256,21 @@ function scrollToBottom(){
     // catch(e){}
 }
 onShareAppMessage(()=>{
-  const _promise = new Promise((resolve,reject)=>{
+  const _promise = new Promise((resolve)=>{
     if (!shareReadyRef.value) {
-      uni.showToast({ title: '分享信息加载中', icon: 'none' })
-      reject()
-      return
+      // getExamDetail 未完成（中低端机 / 弱网命中率更高）：不再 reject。
+      // reject 行为微信未定义（文档只约定「3 秒内不 resolve 用默认参数」），
+      // 各客户端表现不一致，统一 resolve 兜底更稳。
+      uni.showToast({ title: '分享信息加载中，将分享默认内容', icon: 'none' })
     }
     const { title, path, imageUrl } = shareInfoRef.value
+    // state 不可用时 buildCheckSharePath 返回空串 → 不传 path，
+    // 由微信回退到当前页面，优于落到无 state 的中转页
+    const sharePath = path || buildCheckSharePath(userStore.miniProgramState)
     resolve({
-      title,
-      path,
-      imageUrl
+      title: title || '课程分享',
+      imageUrl,
+      ...(sharePath ? { path: sharePath } : {})
     })
   })
   return {

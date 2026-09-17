@@ -25,3 +25,21 @@ export function isWebCourseState(state: unknown) {
   const normalizedState = normalizeState(state)
   return !!normalizedState && !isShortLinkState(normalizedState)
 }
+
+/** 模板字符串把 null / undefined 拼进 path 时产生的字面量占位值 */
+const INVALID_STATE_LITERALS: readonly string[] = ['null', 'undefined', 'NaN']
+
+/**
+ * state 是否可用于分享 / 登录链路
+ *
+ * 仅判空不够：`userStore.miniProgramState` 在缓存缺失时返回 null，
+ * 被模板字符串拼进分享 path 会成为字面量 "null"（接收端拿到 state=null 后必挂）。
+ */
+export function isUsableState(state: unknown) {
+  const normalizedState = normalizeState(state)
+  if (!normalizedState) {
+    return false
+  }
+
+  return !INVALID_STATE_LITERALS.includes(normalizedState)
+}

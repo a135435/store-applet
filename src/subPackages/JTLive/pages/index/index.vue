@@ -44,6 +44,10 @@ import { isWebCourseState } from '@/utils/JTLive/state'
 
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+import { buildCheckSharePath, buildSharePath } from "@/utils/sharePath";
+// 只引 JTLive 自身的路由表：避免把全量 routesMap（14 个 map）打进 JTLive 分包
+import { JTLive as JTLiveRouteMap } from "@/routes/maps/jtlive.map";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 // import { useChatMock } from './mock/useChatMock'
 
 const page = useLiveRoomPage()
@@ -51,6 +55,10 @@ const page = useLiveRoomPage()
 provideLiveRoomPageContext(page)
 
 const userStore = useUserStoreWithoutSetup()
+
+/** 直播间页面路径（兜底字面量与 jtlive.map.ts 的 JTLive 路由一致，防路由表被裁剪） */
+const LIVE_ROOM_PAGE_PATH =
+  JTLiveRouteMap[RouteName.JTLive]?.path || 'subPackages/JTLive/pages/index/index'
 
 // onShareAppMessage(() => {
 //   const courseDto = userStore.officialState?.courseDto
@@ -80,13 +88,20 @@ onShareAppMessage(() => {
       dpStorageCache.miniProgramState ||
       userStore.rawMiniProgramState ||
       ''
-    console.log(`dpStorageCache.miniProgramState:${dpStorageCache.miniProgramState}`,`userStore.rawMiniProgramState:${userStore.rawMiniProgramState}`);
-    
+
     const courseDto = userStore.officialState?.courseDto
+    const liveId = page.liveInfo.value?.liveId || ''
+    // 优先带 state 的中转页（能恢复登录态）；state 不可用/缺失时回退直播间直链：
+    // 无 state 的 Check 会走「清缓存 → 跳公众号授权页」白屏，比直链更糟。
+    // 注意直链兜底只保证卡片能打开（新用户无 state 进直播间仍会提示缺少参数），
+    // 两者都拿不到时不传 path，由微信回退当前页。
+    const sharePath =
+      buildCheckSharePath(miniProgramState) ||
+      (liveId ? buildSharePath(LIVE_ROOM_PAGE_PATH, { liveId }) : '')
     const shareData = {
       title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
       imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
-      path: `subPackages/S/WebView/Check?state=${miniProgramState}`,
+      ...(sharePath ? { path: sharePath } : {}),
     }
     resolve(shareData)
   })

@@ -750,9 +750,84 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
     }
   }
 
+  /**
+   * hydrateOfficialState - 水合 officialState（录播 / Web 课程 state 场景）
+   *
+   * @description
+   * 与 `subPackages/JTLive/pages/check` 内的同名实现保持同语义：state 不是短链
+   * （sg_ / QrLink_）时，它本身已是可直接查 officialState 的课程 state，无需走
+   * getActualState / getDPStateDetail 解析。
+   *
+   * 背景：分享卡片落地页（S/WebView/Check）此前只认短链，非短链 state 会直接抛
+   * 「无效的state format」，导致从 H5 / 外部链接进入的用户分享出去的卡片点开必挂。
+   *
+   * @throws state 无效或课程已过期时抛错，由调用方 catch 后展示错误页
+   */
+  async function hydrateOfficialState(state: string) {
+    const current: any = userStore.officialState || {}
+    const currentState = current?.state ? String(current.state) : ""
+    const currentAppId = current?.appId ? String(current.appId).trim() : ""
+
+    // 已有匹配的 officialState，跳过（重复进入同一课程时省一次请求）
+    if (currentState === state && currentAppId) return
+
+    const stateResp: any = await getOfficialState(state)
+    if (!isObject(stateResp)) {
+      throw new Error("课程已过期，请重新进入")
+    }
+
+    const {
+      id,
+      wxappid,
+      wxappImg,
+      name,
+      corpId,
+      agentId,
+      qwId,
+      gmName,
+      courseDto,
+      dealerId,
+      gmId,
+      gmImg,
+      isShowMgrInfo,
+      scene,
+    } = stateResp
+
+    // 以下三个字段不由 getOfficialState 返回，但与 sgLogin 内的 totalState 对齐补齐：
+    // - domain / listColumnName 继承自当前 officialState
+    // - isMessage 来自 DP 缓存（非 DP 场景为 undefined）
+    // 缺失 domain 会让录播课程（courseDto.playType != 1）跳到 SWebView 时拼出
+    // `undefined/mc?state=undefined` 白屏，进而落到「登录信息已失效」错误页。
+    const dpStorageCache: any = createCacheStorage(CacheConfig.DPConfig).get() || {}
+
+    userStore.setOfficialState({
+      ...current,
+      id,
+      appId: String(wxappid || "").trim(),
+      wxappImg,
+      name,
+      corpId,
+      agentId,
+      qwId,
+      gmName,
+      courseDto,
+      dealerId,
+      gmId,
+      gmImg,
+      isShowMgrInfo,
+      listColumnName: current.listColumnName,
+      domain: current.domain,
+      isMessage: dpStorageCache?.officalAuthMap?.config?.isMessage || false,
+      scene: scene ?? current.scene ?? DPScene.Course,
+      state,
+    } as any)
+    userStore.setCourseState(state)
+  }
+
   return {
     extractErrorMsg,
     sgLogin,
+    hydrateOfficialState,
     getStoreToken,
     handleAfterLogin,
     isShowCourseDetailRef,

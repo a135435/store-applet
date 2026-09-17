@@ -73,15 +73,14 @@ import {
   getLiveList, GetShareLink,
   getStreamStatistics
 } from '@/services/api/S/stream';
-import { useCourseShare } from './hooks/useCourseShare';
+import { buildCheckSharePath } from '@/utils/sharePath';
 import searchPanel from './components/searchPanel.vue';
 import ChoiceCoursePopup from '@/components/S/ChoiceCoursePopup/index.vue';
 import {
   LiveCourseEnum,
   type LiveCourseInfo,
   type PageVO,
-  type CourseQueryParams,
-  type ShareParams
+  type CourseQueryParams
 } from './types';
 import LiveCourseCard from './components/LiveCourseCard.vue';
 // import UserColumn from './components/userColumn.vue';
@@ -168,10 +167,6 @@ const streamTypeTabData = reactive({
 
 const titleStatus = ref('课程状态')
 
-// 分享功能
-const { shareCourse } = useCourseShare();
-
-
 const handleClosePopup =()=>{
   choiceInviteLinkTypePopupShowRef.value = false
 
@@ -255,21 +250,6 @@ const onScroll = (e: any) => {
 //   if (typeof wx !== 'undefined' && wx.navigateTo) {
 //     wx.navigateTo({
 //       url: `/pages/course/detail?id=${courseInfo.courseId}`
-//     });
-//   }
-// };
-
-/**
- * 分享链接创建
- */
-// const onShareLinkCreated = async (shareData: ShareParams) => {
-//   const success = await shareCourse(shareData);
-
-//   if (typeof wx !== 'undefined' && wx.showToast) {
-//     wx.showToast({
-//       title: success ? '分享成功' : '分享失败',
-//       icon: success ? 'success' : 'error',
-//       duration: 2000
 //     });
 //   }
 // };
@@ -440,10 +420,12 @@ onShareAppMessage(async (res) => {
   }
   // 每选更改
   let test = await getAppletLinkV4(params)
+  // state 不可用时不落无 state 的中转页（会走清缓存 → 公众号授权页白屏）
+  const sharePath = buildCheckSharePath(test)
   return {
     title: shareData.title,
-    path: `/subPackages/S/WebView/Check?state=${test}`,
-    imageUrl: shareData.img
+    imageUrl: shareData.img,
+    ...(sharePath ? { path: sharePath } : {})
   }
 })
 /**

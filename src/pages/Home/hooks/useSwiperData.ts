@@ -72,8 +72,9 @@ export default function () {
   const handleExternalCourseLink = (url: string) => {
     if (!url) return;
     // 使用 uni-app 的跳转外部链接方法
+    // state 是外部看课链接（可能带 query），必须编码，否则 `&` 会截断成残缺 state
     uni.navigateTo({
-      url: `/subPackages/S/WebView/Check?state=${url}`,
+      url: `/subPackages/S/WebView/Check?state=${encodeURIComponent(url)}`,
       fail: (err) => {
         console.error('跳转外部链接失败:', err);
       }

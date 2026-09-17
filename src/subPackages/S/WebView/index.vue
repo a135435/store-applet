@@ -95,8 +95,9 @@ onShow((options) => {
     return;
   }
   else {
-    if (isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length) {
-      const oauthList = userStore.officialState.officalAuthMap[appId]
+    const officalAuthMap: any = userStore.officialState.officalAuthMap
+    const oauthList: string[] = isObject(officalAuthMap) ? officalAuthMap[appId] : []
+    if (isArray(oauthList) && oauthList.length) {
       const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
       // const timestamp = new Date().getTime().toString()
       // const lastDigit = parseInt(timestamp[timestamp.length - 1])
@@ -109,7 +110,15 @@ onShow((options) => {
       return
     }
     else {
-      srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
+      // officialState 缺失时（例如分享卡片空 state 兜底进来）不要再拼
+      // `undefined/mc?state=undefined`：那是一个纯白 web-view，用户无法自救
+      const domain = userStore.officialState.subDomain || userStore.officialState.domain
+      if (!domain) {
+        srcRef.value = ''
+        errorMsg.value = '登录信息已失效，请返回重新进入'
+        return
+      }
+      srcRef.value = `${domain}/mc?state=${userStore.officialState.state}`
       return
     }
   }

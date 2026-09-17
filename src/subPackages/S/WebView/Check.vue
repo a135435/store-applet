@@ -65,7 +65,7 @@ import {navigateBack, navigateTo, redirectTo, switchTab} from "@/routes/utils/na
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
-import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import {
   getWXUserInfo,
   isAllowDrainage,
@@ -77,7 +77,7 @@ import {
 } from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
-import { onShow, onLoad } from "@dcloudio/uni-app";
+import { onShow, onLoad, onUnload } from "@dcloudio/uni-app";
 // import OpenLoginDialog from "@/pages/S/Demo/components/OpenLoginDialog/index.vue"
 import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
@@ -85,7 +85,8 @@ import { useSgLogin, LoginStep } from "@/hooks/S/useSgLogin";
 import { DPScene } from "@/services/api/S/dp";
 import { retryCountdownState, stopRetryCountdown } from "@/utils/retryCountdown";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue";
-const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef,extractErrorMsg} = useSgLogin({
+import { isShortLinkState } from "@/utils/JTLive/state";
+const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef,extractErrorMsg, hydrateOfficialState} = useSgLogin({
   onStep: (step: string) => { errorInfoRef.value = step; }
 });
 const errorInfoRef = ref<string | null>(LoginStep.INIT);
@@ -143,6 +144,54 @@ function setError(errorMsg: string) {
 }
 
 /**
+ * 全流程超时兜底
+ *
+ * sgLogin / handleAfterLogin / refreshUserInfo 等链路只有个别接口带超时保护，
+ * 任一步挂起（弱网、接口无响应）都会让页面永久停在「正在...」，用户无法自救。
+ * 这里给整条流程兜一个总超时，超时后切到错误页由用户手动重试。
+ *
+ * 阈值取 45s：链路里已有 getOfficialState 10s withTimeout + getIsOpenMallAuth 10s race
+ * + isAllowDrainage 3s 三段预算，弱网叠加后正常登录也可能到 20s+，阈值过低会误杀
+ * 「慢但能成功」的用户，把原本能进的人变成显示错误页。
+ */
+const OVERALL_FLOW_TIMEOUT_MS = 45000
+let flowTimeoutTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearFlowTimeout() {
+  if (flowTimeoutTimer) {
+    clearTimeout(flowTimeoutTimer)
+    flowTimeoutTimer = null
+  }
+}
+
+function startFlowTimeout() {
+  clearFlowTimeout()
+  flowTimeoutTimer = setTimeout(() => {
+    flowTimeoutTimer = null
+    // 已进错误页或已完成登录（即将跳走）时不覆盖当前状态
+    if (hasError.value || isShowCourseDetailRef.value) return
+    setError('加载超时，请点击重新加载')
+  }, OVERALL_FLOW_TIMEOUT_MS)
+}
+
+/**
+ * 无登录信息时跳公众号授权页
+ *
+ * SWebView 依赖 officialState 的 appId / domain 渲染 web-view，
+ * 为空时会渲染出 `undefined/mc?state=undefined` 的纯白页面（用户无法自救），
+ * 因此先校验再跳，缺失时直接给出可读错误。
+ */
+function redirectToOfficialAuth() {
+  const officialState: any = userStore.officialState || {}
+  const hasAuthTarget = !!(officialState.appId || officialState.subDomain || officialState.domain)
+  if (!hasAuthTarget) {
+    setError('登录信息缺失，请关闭小程序后重新进入')
+    return
+  }
+  redirectTo({ url: RouteName.SWebView })
+}
+
+/**
  * 重试函数：重新执行 onLoad 流程
  * 包含防抖保护（500ms 内不允许多次点击）
  */
@@ -191,12 +240,26 @@ async function executeOnLoad(options: any) {
   cachedOptions = options
 
   setLoading(LoginStep.PARSE_PARAM)
+  // 整条链路（登录 + 跳转）总超时兜底
+  startFlowTimeout()
 
   try {
   // ========== 分支 1: 通过分享链接进入（带 state 参数）==========
   if (options.state) {
     try {
-      await sgLogin(options.state);
+      if (isShortLinkState(options.state)) {
+        // 短链（sg_/QrLink_）→ 解析实际 state + 登录
+        await sgLogin(options.state);
+      } else {
+        // 非短链 = 录播 / Web 课程 state（其本身就是可直接查 officialState 的课程 state）。
+        // 历史实现只认短链、非短链直接抛「无效的state format」，导致从 H5 / 外部链接
+        // 进入的用户分享出去的卡片点开必挂（对齐 subPackages/JTLive/pages/check 的处理）
+        // 先落 miniProgramState：下方异常兜底分支会用它重新 sgLogin，
+        // 不设置的话会传空值、再次触发同一个「无效的state format」。
+        userStore.setMiniProgramState(String(options.state))
+        await hydrateOfficialState(String(options.state));
+        isShowCourseDetailRef.value = true;
+      }
     } catch (e) {
       setError(extractErrorMsg(e));
       isShowCourseDetailRef.value = false;
@@ -264,7 +327,7 @@ async function executeOnLoad(options: any) {
       ]);
 
       if (result.value === 'false' || !result.value) {
-        redirectTo({ url: RouteName.SWebView });
+        redirectToOfficialAuth();
       } else {
         isShowCourseDetailRef.value = false
         try {
@@ -333,7 +396,7 @@ async function executeOnLoad(options: any) {
       ]);
 
       if (result.value === 'false' || !result.value) {
-        redirectTo({ url: RouteName.SWebView });
+        redirectToOfficialAuth();
       } else {
         isShowCourseDetailRef.value = false
         try {
@@ -389,6 +452,9 @@ async function executeOnLoad(options: any) {
   } catch (e) {
   console.error('executeOnLoad 未捕获异常:', e);
   setError(`加载异常: ${extractErrorMsg(e)}`);
+  } finally {
+    // 流程结束（成功跳走 / 已进错误页）即撤销超时兜底
+    clearFlowTimeout();
   }
 }
 
@@ -398,8 +464,10 @@ onLoad(async (options) => {
   await executeOnLoad(options)
 })
 
-// 页面卸载（多分支 redirectTo 跳转）时收掉倒计时，避免全局状态残留到下一个页面
-onUnmounted(() => {
+// 页面销毁：清掉流程超时定时器，避免在已卸载页面上触发 setError；
+// 同时收掉 429 倒计时，避免多分支 redirectTo 跳转后全局状态残留到下一个页面
+onUnload(() => {
+  clearFlowTimeout()
   stopRetryCountdown()
 })
 
