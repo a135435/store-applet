@@ -333,6 +333,7 @@ import { storeToRefs } from "pinia";
 import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { buildSharePath } from "@/utils/sharePath";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
@@ -499,7 +500,10 @@ const updateShareInfo = (info) => {
 onShareAppMessage((res) => {
   return {
     title: shareInfo.value?.title,
-    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${inviteKey.value}`,
+    path: buildSharePath(routesMap[RouteName.Video].path, {
+      id: shareInfo.value?.videoId,
+      sharingInfo: inviteKey.value,
+    }),
     imageUrl: shareInfo.value?.imageUrl,
   };
 });

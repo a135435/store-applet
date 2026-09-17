@@ -233,11 +233,12 @@ import { useRectInfo } from "@/hooks"
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateBack } from "@/routes/utils/navigateUtils";
+import { buildSharePath } from "@/utils/sharePath";
 const { rectInfo } = useRectInfo()
 onShareAppMessage(()=>{
     return {
       title: '点击进入小程序',
-      path: `/pages/IntegralHome/index`,
+      path: buildSharePath(routesMap[RouteName.IntegralHome].path),
       imageUrl:distributeCover
     }
 }) 

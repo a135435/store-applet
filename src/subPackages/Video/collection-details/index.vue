@@ -153,6 +153,8 @@
 import { ref, reactive, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps";
+import { buildSharePath } from "@/utils/sharePath";
 import { onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
@@ -229,7 +231,10 @@ const updateShareInfo = (info) => {
 onShareAppMessage((e) => {
   let shareobj = {
     title: shareInfo.value?.title,
-    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${inviteKey.value}`,
+    path: buildSharePath(routesMap[RouteName.Video].path, {
+      id: shareInfo.value?.videoId,
+      sharingInfo: inviteKey.value,
+    }),
     imageUrl: shareInfo.value?.imageUrl,
   };
   return shareobj;
