@@ -22,12 +22,18 @@ interface cartItemVOList {
     productId?: number | null; //商品 ID
     specId?: number | null; //规格 ID
 }
+interface SgCourseEntityVO {
+    courseId?: string | null; // 课程 ID
+    courseTplId?: string | null; // 课程库 ID
+    title?: string | null; // 课程标题
+}
 interface CreateOrderParams{
     cartItemVOList:cartItemVOList[],
     customerAddressVO:any,
     payType: number | null;// 支付方式1=全款;2=支付定金
     money: number | null;// 订单总金额
     presId?: string | null;// 处方ID
+    sgCourseEntityVO?: SgCourseEntityVO;// 课程信息
 }
 // 创建订单
 export async function CreateOrder(params:CreateOrderParams,requestNo:string){

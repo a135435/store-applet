@@ -237,7 +237,7 @@ const emits = defineEmits<{
     'update:curPage': [any],
 }>()
 const courseInfo = computed(() => {
-    return { courseId: props.courseId, title: props.courseTitle }
+    return { courseId: props.courseId, courseTplId: props.courseTplId, title: props.courseTitle }
 })
 const form_static = ref<boolean>(true);
 // 输入框校验
