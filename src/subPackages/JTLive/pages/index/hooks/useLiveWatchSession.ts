@@ -113,6 +113,16 @@ export interface UseLiveWatchSessionOptions {
    */
   hasConfirmedPlaybackOnce?: Ref<boolean> | ComputedRef<boolean>;
 
+  /**
+   * ✅ 防挂机弹窗展示中阻塞观看计时拉起（页面层注入，实时读取）
+   * @description
+   * 防挂机弹窗展示期间，播放可能被外部恢复（切后台回前台拉流自恢复/播放器自动续播），
+   * 此时 play 事件不得把 Engine 拉回 TRACKING（锚点投递/观看计时必须保持暂停），
+   * 确认弹窗后由页面层 handleHangUpConfirm 统一恢复。
+   * 注意在异步回调（微任务）内实时调用，避免闭包快照导致时序漏洞。
+   */
+  isPlaybackBlockedByPopup?: () => boolean | null | undefined;
+
   /** 调试模式 */
   debug?: boolean;
 }
@@ -132,6 +142,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     playerStore,
     getExternalResumeCheckResult = null,
     hasConfirmedPlaybackOnce = null,
+    isPlaybackBlockedByPopup = null,
     debug = false
   } = options;
 
@@ -705,6 +716,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 初始播放上报（幂等，仅首次播放时上报）
     await reportInitIfNeeded()
+    // 防挂机弹窗展示中：await 后实时复查（微任务时序），弹窗未确认前不得拉起 TRACKING
+    if (isPlaybackBlockedByPopup?.()) {
+      console.log('[useLiveWatchSession] 防挂机弹窗展示中，忽略 play 事件（handlePlay）');
+      return;
+    }
     isMediaCompleted.value = false;
     orchestrator.onPlayerPlay();
     markAsWatched();
@@ -1182,6 +1198,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
       // 触发观看计时
       void reportInitIfNeeded().finally(() => {
+        // 防挂机弹窗展示中：finally 微任务实时复查（切后台回前台拉流自恢复场景），
+        // 弹窗未确认前不得把 Engine 拉回 TRACKING（锚点投递保持暂停）
+        if (isPlaybackBlockedByPopup?.()) {
+          console.log('[useLiveWatchSession] 防挂机弹窗展示中，忽略 play 事件（playState watcher）');
+          return;
+        }
         isMediaCompleted.value = false;
         orchestrator.onPlayerPlay();
         markAsWatched();

@@ -193,7 +193,10 @@ export function useLiveRoomPage() {
         reason: result.reason
       };
     },
-    hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce // ✅ v2.2.1 新增：首播确认检查
+    hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce, // ✅ v2.2.1 新增：首播确认检查
+    // ✅ 防挂机弹窗展示中阻塞观看计时拉起（闭包延迟读取，hangUpPopupShowRef 由下方
+    // useHangUpCheck 解构声明；watcher 触发必然发生在 setup 完成后，无 TDZ 风险）
+    isPlaybackBlockedByPopup: () => hangUpPopupShowRef.value
   });
 
   const features = useLiveRoomFeatures({
@@ -280,6 +283,18 @@ export function useLiveRoomPage() {
     () => playerStore.playState,
     (state) => {
       if (state === PlayerStatus.PLAYING) {
+        // 防挂机弹窗展示中：切后台回前台直播拉流自恢复（PLAYING），不得重启防挂机计时；
+        // 且需按播放中断语义重新压停观看计时/锚点投递——watch session 内部的 playState
+        // watcher 会绕过页面层直接拉起 TRACKING（start_tracking 不走 external 门禁），
+        // 此处压停确保弹窗期间锚点不投递。确认后由 handleHangUpConfirm 统一恢复。
+        if (hangUpPopupShowRef.value) {
+          console.log('[useLiveRoomPage] 防挂机弹窗展示中，播放自恢复，重新压停观看计时/锚点');
+          void pausePlaybackBusinessActivities({ watchSessionPause: WatchSessionPauseSemantic.PlaybackInterruption })
+            .catch((e) => {
+              console.warn('[useLiveRoomPage] 防挂机重新压停业务活动失败:', e);
+            });
+          return;
+        }
         startHangUpCheck();
       } else if (state === PlayerStatus.PAUSED) {
         stopHangUpCheck();
@@ -920,7 +935,10 @@ export function useLiveRoomPage() {
       !scopeDisposed &&
       initStatus.value === 'success' &&
       status === CourseStatusEnum.success &&
-      !isCourseEnded.value
+      !isCourseEnded.value &&
+      // ✅ 防挂机弹窗展示中：任何恢复路径（page-show/延迟复检/健康恢复/一致性自愈等）
+      // 都不得恢复观看计时与奖励链路；确认后 handleHangUpConfirm 先关弹窗再恢复，不受影响
+      !hangUpPopupShowRef.value
     );
   }
 
@@ -2854,6 +2872,16 @@ export function useLiveRoomPage() {
     }
 
     tryReleaseRecoveredPlayerErrorInterruption(`resume-page:${reason}`);
+
+    // ✅ 防挂机弹窗展示中：页面恢复（切后台回前台）不得拉起播放器/观看计时/奖励链路，
+    // 保持防挂机的暂停语义（回放视频不主动续播、锚点不投递、奖励倒计时不解冻），
+    // 仅恢复与防挂机无关的 UI 层定时器（未开播倒计时/轮询）；
+    // 确认后由 handleHangUpConfirm → onResume 统一恢复。
+    if (hangUpPopupShowRef.value) {
+      console.log('[useLiveRoomPage] 防挂机弹窗展示中，跳过页面恢复管线');
+      ui.restartTimers();
+      return;
+    }
 
     // ✅ 开播倒计时优先恢复：不依赖中断源状态和播放验证
     // 原因：开播倒计时是 UI 层状态，与播放状态无关，应立即恢复

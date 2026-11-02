@@ -69,6 +69,14 @@ export interface UseLiveInitOptions {
    * 防止播放器短暂进入 PLAYING 就触发计时，需要等待首播确认后再启动。
    */
   hasConfirmedPlaybackOnce?: Ref<boolean>;
+
+  /**
+   * ✅ 防挂机弹窗展示中阻塞观看计时拉起（透传给 useLiveWatchSession，实时读取）
+   * @description
+   * 防挂机弹窗展示期间，播放被外部恢复（切后台回前台拉流自恢复等）时，
+   * play 事件不得把 Engine 拉回 TRACKING；确认后由页面层统一恢复。
+   */
+  isPlaybackBlockedByPopup?: () => boolean | null | undefined;
 }
 
 // ==================== 常量与工具函数 ====================
@@ -119,7 +127,7 @@ function waitForRedirect(): Promise<never> {
 }
 
 export function useLiveInit(options: UseLiveInitOptions = {}) {
-  const { getWatchExternalResumeCheckResult, hasConfirmedPlaybackOnce } = options;
+  const { getWatchExternalResumeCheckResult, hasConfirmedPlaybackOnce, isPlaybackBlockedByPopup } = options;
   const socialUserStore = useUserStoreWithoutSetup();
   const { initIM, disconnectIM, restoreIMForPageShow, sendComment: sendIMComment } = useIMConnect();
   const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl();
@@ -172,6 +180,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     },
     getExternalResumeCheckResult: getWatchExternalResumeCheckResult,
     hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce, // ✅ v2.2.1 新增：首播确认检查
+    isPlaybackBlockedByPopup, // ✅ 防挂机弹窗展示中阻塞 TRACKING 拉起
     debug: false
   });
 

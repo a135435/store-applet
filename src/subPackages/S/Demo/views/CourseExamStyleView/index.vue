@@ -134,7 +134,13 @@ function handlePlayStatusChange(type:MediaEventEnum,value?:string){
     }
     // 防挂机：播放期间计时，暂停/停止时停表（弹窗确认后由 handleHangUpConfirm 重新随机计时）
     if(type == MediaEventEnum.play || type == MediaEventEnum.playing){
-        startHangUpCheck()
+        // 防挂机弹窗展示中：播放被外部恢复（切后台回前台播放器自动续播），
+        // 重新压停视频（锚点由播放驱动，压停后自然停止投递），且不重启防挂机计时
+        if (hangUpPopupShowRef.value) {
+            pauseMediaForHangUp()
+        } else {
+            startHangUpCheck()
+        }
     }
     else if(type == MediaEventEnum.pause || type == MediaEventEnum.stop){
         stopHangUpCheck()
