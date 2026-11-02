@@ -44,6 +44,12 @@
             </template>
         </JCoursePanel>
     </view>
+    <!-- 防挂机弹窗：hangUpTips 随弹窗展示，确定后恢复视频 -->
+    <HangUpDialog
+        v-model:show="hangUpPopupShowRef"
+        :tips="hangUpTipsRef"
+        @confirm="handleHangUpConfirm"
+    />
     <!-- <teleport to="body">
     <view @click="goToBottom" class="goToBottomBtn">
         <van-icon name="arrow-down" />
@@ -63,8 +69,11 @@ import{ RoleTypeEnum } from "@/enum/S/role";
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useExamSystemVar } from "../../hooks/useExamSystemVar";
 import JCoursePanel from "@/subPackages/S/components/JCoursePanel/index.vue"
+import { useHangUpCheck } from "@/hooks/S/useHangUpCheck";
+import HangUpDialog from "@/components/HangUpDialog/index.vue";
 
 const JMediaRef = ref()
+const JCoursePanelRef = ref()
 const answerValueRef = ref({})
 const {courseDetailReactive,examRoomConfigReactive} = useExamDetail()
 const userStore = useUserStoreWithoutSetup()
@@ -87,9 +96,48 @@ const props = defineProps<CourseExamStyleViewProps>()
 const emits = defineEmits<CourseExamStyleViewEmits>()
 const isFullScreenRef = ref(false)
 const initialTimestamp = ref(new Date().valueOf())
+// 防挂机检测：播放期间按随机间隔暂停视频并弹窗确认（配置来自详情接口 hangUp* 字段）
+const { hangUpPopupShowRef, hangUpTipsRef, startHangUpCheck, stopHangUpCheck, handleHangUpConfirm, resetHangUpCheck } = useHangUpCheck({
+    getConfig: () => examRoomConfigReactive,
+    onTrigger: () => {
+        // 暂停视频 + 红包倒计时（红包按钮在 JCoursePanel 内部，经其转发的暂停/恢复方法）
+        pauseMediaForHangUp();
+        JCoursePanelRef.value?.pauseHbCountDown?.();
+    },
+    onResume: () => {
+        hangUpPauseSeq++; // 作废挂起的校验重试，防止恢复后又被暂停
+        JCoursePanelRef.value?.JMediaRef?.playMedia();
+        JCoursePanelRef.value?.resumeHbCountDown?.();
+    },
+})
+
+/** 防挂机暂停视频：延迟校验播放状态，仍在播则重试。
+ *  seq 作废机制：确认恢复播放后，挂起的校验重试必须失效——
+ *  否则重试会把刚恢复的视频再次暂停（pause 事件 → stopHangUpCheck），防挂机从此停摆 */
+let hangUpPauseSeq = 0
+function pauseMediaForHangUp() {
+    const seq = ++hangUpPauseSeq
+    JCoursePanelRef.value?.JMediaRef?.pauseMedia();
+    setTimeout(() => {
+        if (seq !== hangUpPauseSeq) return; // 已恢复播放/重新触发，废弃本次校验
+        const mediaRef = JCoursePanelRef.value?.JMediaRef;
+        if (!mediaRef) return; // 组件已卸载（页面销毁），终止重试链，避免空转泄漏
+        const status = mediaRef.getPlayStatusReactive?.()?.status;
+        if (status !== 'pause') {
+            pauseMediaForHangUp()
+        }
+    }, 300)
+}
 function handlePlayStatusChange(type:MediaEventEnum,value?:string){
     if(type == MediaEventEnum.fullScreen ){
         isFullScreenRef.value = value
+    }
+    // 防挂机：播放期间计时，暂停/停止时停表（弹窗确认后由 handleHangUpConfirm 重新随机计时）
+    if(type == MediaEventEnum.play || type == MediaEventEnum.playing){
+        startHangUpCheck()
+    }
+    else if(type == MediaEventEnum.pause || type == MediaEventEnum.stop){
+        stopHangUpCheck()
     }
     emits('onPlayStatusChange',type,value)
 }
@@ -98,6 +146,8 @@ function answerSubmit(){
     if(!(props.examAnswerStatus.isCanAnswer && !props.examAnswerStatus.isAlreadyAnswer) || props.isNoAuthComputed || courseDetailReactive.isCourseEnd){
         return
     }
+    // 用户主动答题视为活跃交互，重置防挂机计时（弹窗展示中由 hook 内部忽略）
+    resetHangUpCheck()
     emits('answerSubmit',answerValueRef.value)
 }
 

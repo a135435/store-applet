@@ -65,7 +65,15 @@ export interface ExamRoomConfig {
     /*是否开启榜单**/
     frontSupportShareTop: 0 | 1,
     /*当前课程链接是否有商品数据**/
-    isHasProduct: boolean
+    isHasProduct: boolean,
+    /*防挂机开关。true=开启；false/null=关闭（取自课程配置）**/
+    hangUpEnable: boolean,
+    /*防挂机最小出间隔（分钟）**/
+    hangUpMinMinutes: number,
+    /*防挂机最大出间隔（分钟）**/
+    hangUpMaxMinutes: number,
+    /*防挂机提示文案（整体文案，随防挂机弹窗展示）**/
+    hangUpTips: string
 }
 
 
@@ -237,6 +245,10 @@ const initConfigParams: ExamRoomConfig = {
     isConversion: 0,
     frontSupportShareTop: 0,
     isHasProduct: false,
+    hangUpEnable: false,
+    hangUpMinMinutes: 0,
+    hangUpMaxMinutes: 0,
+    hangUpTips: '',
 
 }
 const examRoomConfigReactive: ExamRoomConfig = reactive({ ...initConfigParams })
@@ -669,6 +681,11 @@ export function useExamDetail() {
                 //     return prev;
                 // },{})
                 examRoomConfigReactive.frontSupportShareTop = resp.frontSupportShareTop || 0
+                // 防挂机配置（/applet/live/answerDetail 返回，字段名原样使用后端定义）
+                examRoomConfigReactive.hangUpEnable = resp.hangUpEnable === true
+                examRoomConfigReactive.hangUpMinMinutes = Number(resp.hangUpMinMinutes || 0)
+                examRoomConfigReactive.hangUpMaxMinutes = Number(resp.hangUpMaxMinutes || 0)
+                examRoomConfigReactive.hangUpTips = resp.hangUpTips || ''
             }
         }
         catch (e) {

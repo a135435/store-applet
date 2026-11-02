@@ -141,7 +141,7 @@
         </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
 				<!-- 完播奖励红包 -->
-				<CountDownHbBtn
+				<CountDownHbBtn ref="countDownHbRef"
 					@on-push-video-process="playHbAndPointChangeHandler"
 				/>
 				<!--	优惠券		-->
@@ -211,6 +211,7 @@ const isTitleEllipsisRef = ref(false)
 const isShowTitleEllipsisRef = ref(false)
 const { examSystemVarReactive } = useExamSystemVar()
 const JMediaRef = ref()
+const countDownHbRef = ref()
 const userConfigStorage = createCacheStorage(CacheConfig.UserInfo);
 const _userInfoCache = userConfigStorage.get();
 const { type } = _userInfoCache as any || {};
@@ -267,7 +268,10 @@ const themeVars = reactive({
     tabsBottomBarColor: props.examMode ? '#FF4D00' : '#1677ff',
 });
 defineExpose({
-    JMediaRef
+    JMediaRef,
+    // 防挂机：红包倒计时暂停/恢复转发（CourseExamStyleView 的 onTrigger/onResume 调用）
+    pauseHbCountDown: () => countDownHbRef.value?.pauseCountDown?.(),
+    resumeHbCountDown: () => countDownHbRef.value?.resumeCountDown?.(),
 })
 
 onMounted(async () => {

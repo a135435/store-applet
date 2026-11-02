@@ -516,7 +516,9 @@ function getPlayStatusReactive(){
 }
 
 defineExpose({
-	stopMedia,handleVideoProgressCache,changeTime,getPlayStatusReactive
+	stopMedia,handleVideoProgressCache,changeTime,getPlayStatusReactive,
+	// 防挂机：外部（StreamRoomStyleView/JCoursePanel）经组件 ref 触发暂停/恢复播放（对齐源项目 expose）
+	pauseMedia,playMedia
 })
 
 

@@ -220,7 +220,11 @@ const initRoomConfig: JTLiveRoomConfig = {
   periodPercent: 100,
   isLiveCycle: 0,
   intervalTime: 600,
-  isStreamCycleMode: false
+  isStreamCycleMode: false,
+  hangUpEnable: false,
+  hangUpMinMinutes: 0,
+  hangUpMaxMinutes: 0,
+  hangUpTips: ''
 };
 
 const initCourseDetail: JTLiveCourseDetail = {
@@ -958,6 +962,11 @@ export function useLiveBootstrap() {
     liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100);
     liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1;
     liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600);
+    // 防挂机配置（/applet/live/answerDetail 返回，字段名原样使用后端定义）
+    liveRoomConfigReactive.hangUpEnable = resp.hangUpEnable === true;
+    liveRoomConfigReactive.hangUpMinMinutes = Number(resp.hangUpMinMinutes || 0);
+    liveRoomConfigReactive.hangUpMaxMinutes = Number(resp.hangUpMaxMinutes || 0);
+    liveRoomConfigReactive.hangUpTips = toSafeString(resp.hangUpTips);
   }
 
   /**

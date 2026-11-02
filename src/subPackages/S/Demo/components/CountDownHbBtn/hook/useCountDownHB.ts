@@ -279,42 +279,7 @@ export function useCountDownHB(callBack?: Function) {
 
 		// 开始倒计时
 		if (countdownTime.value > 0) {
-			countdownTimer = setInterval(() => {
-				countdownTime.value--;
-
-				// 如果是等于5秒的时候,则启动回调
-				if (Math.round(countdownTime.value) == 5) {
-					if (callBack && isFunction(callBack)) {
-						callBack();
-					}
-				}
-
-				// 倒计时结束时
-				if (countdownTime.value <= 0) {
-					if (countdownTimer) {
-						clearInterval(countdownTimer);
-						countdownTimer = null;
-					}
-
-					isHBPopupShow.value = true;
-					isPointCountDownPopupShow.value = false
-					// 如果是完播红包，则倒计时结束时，调用发积分接口
-					if (currentHb.value.hbType == 1) {
-						getCompletePointTask();
-					}
-					// 如果是会员等级时长红包，则倒计时结束时，调用发积分接口
-					if (currentHb.value.hbType == 2 || Number(currentHb.value.tplLevelId) > 0) {
-						receiveTimeHbRequestPost({
-							data: {
-								courseId: courseDetailReactive.id,
-								tplLevelId: currentHb.value?.tplLevelId,
-							},
-						});
-					}
-
-					console.log(`红包 ${currentHbIndex.value + 1} 倒计时结束，可点击领取`);
-				}
-			}, 1000);
+			countdownTimer = setInterval(countdownTick, 1000);
 		} else {
 			// 如果倒计时时间为0，立即可以点击
 			console.log(`红包 ${currentHbIndex.value + 1} 立即可点击领取`);
@@ -333,6 +298,69 @@ export function useCountDownHB(callBack?: Function) {
 					},
 				});
 			}
+		}
+	};
+
+	/**
+	 * 倒计时 tick（每秒）：从 setInterval 回调中抽出，供正常倒计时与防挂机恢复共用
+	 */
+	const countdownTick = () => {
+		countdownTime.value--;
+
+		// 如果是等于5秒的时候,则启动回调
+		if (Math.round(countdownTime.value) == 5) {
+			if (callBack && isFunction(callBack)) {
+				callBack();
+			}
+		}
+
+		// 倒计时结束时
+		if (countdownTime.value <= 0) {
+			if (countdownTimer) {
+				clearInterval(countdownTimer);
+				countdownTimer = null;
+			}
+
+			isHBPopupShow.value = true;
+			isPointCountDownPopupShow.value = false
+			// 如果是完播红包，则倒计时结束时，调用发积分接口
+			if (currentHb.value.hbType == 1) {
+				getCompletePointTask();
+			}
+			// 如果是会员等级时长红包，则倒计时结束时，调用发积分接口
+			if (currentHb.value.hbType == 2 || Number(currentHb.value.tplLevelId) > 0) {
+				receiveTimeHbRequestPost({
+					data: {
+						courseId: courseDetailReactive.id,
+						tplLevelId: currentHb.value?.tplLevelId,
+					},
+				});
+			}
+
+			console.log(`红包 ${currentHbIndex.value + 1} 倒计时结束，可点击领取`);
+		}
+	};
+
+	/** 是否因防挂机弹窗暂停了红包倒计时 */
+	let hbCountdownPausedByHangUp = false;
+	/**
+	 * 防挂机：暂停红包倒计时（保留剩余秒数，确定后续秒恢复）
+	 */
+	const pauseHbCountDown = () => {
+		if (countdownTimer) {
+			clearInterval(countdownTimer);
+			countdownTimer = null;
+			hbCountdownPausedByHangUp = true;
+		}
+	};
+	/**
+	 * 防挂机：恢复红包倒计时（按剩余秒数继续，不重置）
+	 */
+	const resumeHbCountDown = () => {
+		if (!hbCountdownPausedByHangUp) return;
+		hbCountdownPausedByHangUp = false;
+		if (countdownTime.value > 0) {
+			countdownTimer = setInterval(countdownTick, 1000);
 		}
 	};
 
@@ -511,6 +539,8 @@ export function useCountDownHB(callBack?: Function) {
 		startFinishWatchHbCountdown,
 		startMemberLevelGradeHbCountdown,
 		startHbSequenceCountDown,
+		pauseHbCountDown,
+		resumeHbCountDown,
 		formatSecondToTime,
 		formatTimeToFull,
 	};

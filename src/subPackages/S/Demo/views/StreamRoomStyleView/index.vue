@@ -90,7 +90,7 @@
                         :disabled='isUserBlockedRef || courseDetailReactive.isNotReady' 
                         :max-length="examRoomConfigReactive.commentMaxLength"  
                         :disabledPlaceholder="courseDetailReactive.isNotReady?'课程尚未开始...':''"
-                        @sendCourseComment="(value)=>handleCommentSend({type:CommentTypeEnum.comment, comment:value})"
+                        @sendCourseComment="(value)=>{ resetHangUpCheck(); handleCommentSend({type:CommentTypeEnum.comment, comment:value}) }"
                         @previewStatus="(status)=>isCommonPreviewModeRef = status"
                     >
                     </CourseCommentInput>
@@ -115,6 +115,7 @@
                     </view>
                   <!-- 完播奖励红包 -->
                   <CountDownHbBtn
+                      ref="countDownHbRef"
                       @on-push-video-process="playHbAndPointChangeHandler"
                   />
 									<!--优惠券-->
@@ -166,6 +167,12 @@
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
 				<ManagementInformation />
+        <!-- 防挂机弹窗：hangUpTips 随弹窗展示，确定后恢复视频与红包倒计时 -->
+        <HangUpDialog
+            v-model:show="hangUpPopupShowRef"
+            :tips="hangUpTipsRef"
+            @confirm="handleHangUpConfirm"
+        />
         <!-- <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
         <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" /> -->
    </view>
@@ -210,6 +217,8 @@ import { CacheConfig } from "@/utils/S/cache/config";
 // import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
 import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 import ManagementInformation from "@/subPackages/S/Demo/components/ManagementInformation/index.vue";
+import { useHangUpCheck } from "@/hooks/S/useHangUpCheck";
+import HangUpDialog from "@/components/HangUpDialog/index.vue";
 import VirtualNumber from "@/subPackages/S/Demo/components/VirtualNumber/index.vue";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
@@ -237,6 +246,37 @@ const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShel
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()
+const countDownHbRef = ref()
+// 防挂机检测：播放期间按随机间隔暂停视频+红包倒计时并弹窗确认（配置来自详情接口 hangUp* 字段）
+const { hangUpPopupShowRef, hangUpTipsRef, startHangUpCheck, stopHangUpCheck, handleHangUpConfirm, resetHangUpCheck } = useHangUpCheck({
+    getConfig: () => examRoomConfigReactive,
+    onTrigger: () => {
+        pauseMediaForHangUp()
+        countDownHbRef.value?.pauseCountDown?.()
+    },
+    onResume: () => {
+        hangUpPauseSeq++ // 作废挂起的校验重试，防止恢复后又被暂停
+        JMediaRef.value?.playMedia()
+        countDownHbRef.value?.resumeCountDown?.()
+    },
+})
+
+/** 防挂机暂停视频：延迟校验播放状态，仍在播则重试。
+ *  seq 作废机制：确认恢复播放后，挂起的校验重试必须失效——
+ *  否则重试会把刚恢复的视频再次暂停（pause 事件 → stopHangUpCheck），防挂机从此停摆 */
+let hangUpPauseSeq = 0
+function pauseMediaForHangUp() {
+    const seq = ++hangUpPauseSeq
+    JMediaRef.value?.pauseMedia()
+    setTimeout(() => {
+        if (seq !== hangUpPauseSeq) return; // 已恢复播放/重新触发，废弃本次校验
+        if (!JMediaRef.value) return; // 组件已卸载（页面销毁），终止重试链，避免空转泄漏
+        const status = JMediaRef.value?.getPlayStatusReactive?.()?.status
+        if (status !== 'pause') {
+            pauseMediaForHangUp()
+        }
+    }, 300)
+}
 const answerValueRef = ref({})
 const questionsPopupRef = ref(false)
 const descPopupShowRef = ref(false)
@@ -276,6 +316,13 @@ const CourseCommentInputRef = ref(null)
 function playEventChangeHandler(type:MediaEventEnum,value?:string){
     if(type == MediaEventEnum.stop){
         questionsPopupRef.value = true
+    }
+    // 防挂机：播放期间计时，暂停/停止时停表（弹窗确认后由 handleHangUpConfirm 重新随机计时）
+    if(type == MediaEventEnum.play || type == MediaEventEnum.playing){
+        startHangUpCheck()
+    }
+    else if(type == MediaEventEnum.pause || type == MediaEventEnum.stop){
+        stopHangUpCheck()
     }
     emits('onPlayStatusChange',type,value)
 }

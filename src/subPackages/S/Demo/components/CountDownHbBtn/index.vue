@@ -429,6 +429,8 @@ const {
 	startFinishWatchHbCountdown,
 	startMemberLevelGradeHbCountdown,
 	startHbSequenceCountDown,
+	pauseHbCountDown,
+	resumeHbCountDown,
 	formatSecondToTime,
 	formatTimeToFull,
 } = useCountDownHB(countDownHbCallback);
@@ -493,6 +495,12 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 const openOrders = () =>{
   navigateTo({ url: RouteName.Order});
 }
+
+// 防挂机：供父组件（StreamRoomStyleView）触发红包倒计时的暂停/恢复
+defineExpose({
+  pauseCountDown: pauseHbCountDown,
+  resumeCountDown: resumeHbCountDown,
+});
 </script>
 <style lang="less" scoped>
 .popup-container {

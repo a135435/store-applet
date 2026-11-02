@@ -49,6 +49,14 @@ export interface JTLiveRoomConfig {
   isLiveCycle: 0 | 1;
   intervalTime: number;
   isStreamCycleMode: boolean;
+  /** 防挂机开关。true=开启；false/null=关闭（取自课程配置） */
+  hangUpEnable: boolean;
+  /** 防挂机最小出间隔（分钟） */
+  hangUpMinMinutes: number;
+  /** 防挂机最大出间隔（分钟） */
+  hangUpMaxMinutes: number;
+  /** 防挂机提示文案（整体文案，随防挂机弹窗展示） */
+  hangUpTips: string;
 }
 
 /**

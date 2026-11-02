@@ -128,7 +128,8 @@ import type { PlaybackStabilityResult } from '@/subPackages/JTLive/modules/watch
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
 import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter';
-import { getPlatform } from '@/subPackages/JTLive/core/utils/env';
+import { getPlatform, isMiniProgramEnv } from '@/subPackages/JTLive/core/utils/env';
+import { useHangUpCheck } from '@/hooks/S/useHangUpCheck';
 import { globalBus } from '@/subPackages/JTLive/core/event/bus';
 import { LiveEvents, type PlayerSilentRetryEventPayload } from '@/subPackages/JTLive/core/event/types';
 import { createCacheStorage } from '@/utils/cache/storage';
@@ -223,6 +224,68 @@ export function useLiveRoomPage() {
 
   // ✅ 播放器 Store（用于刷新时更新播放地址）
   const playerStore = usePlayerStore();
+
+  // ============================================
+  // ✅ 防挂机检测（配置来自课程详情 hangUp* 字段：hangUpEnable/hangUpMinMinutes/hangUpMaxMinutes/hangUpTips）
+  // 触发：暂停视频 + 冻结奖励链路 → 弹窗 hangUpTips；确定：恢复播放 + 重新随机计时
+  // ============================================
+  let hangUpWasPlayingBeforePopup = false;
+  const {
+    hangUpPopupShowRef,
+    hangUpTipsRef,
+    startHangUpCheck,
+    stopHangUpCheck,
+    handleHangUpConfirm,
+    resetHangUpCheck
+  } = useHangUpCheck({
+    getConfig: () => liveRoomConfigReactive,
+    onTrigger: () => {
+      // 快照触发前播放状态，仅此前正在播才在确认后主动恢复（用户已手动暂停则只恢复奖励链路）
+      hangUpWasPlayingBeforePopup = playerStore.playState === PlayerStatus.PLAYING;
+      // ✅ 播放中断语义：暂停观看 tick（watch session 停止累计/锚点上报）+ 冻结奖励活动，
+      // 保留恢复编排（确认后由 resumePlaybackRelatedActivities 统一恢复）。
+      // 不能只调 features.pauseRewardActivities()——watch session 的锚点 tick 由独立状态机驱动，
+      // 小程序 m3u8 直播场景 pause 事件不会自动停 tick，否则防挂机暂停期间锚点仍在投。
+      void pausePlaybackBusinessActivities({ watchSessionPause: WatchSessionPauseSemantic.PlaybackInterruption })
+        .catch((e) => {
+          console.warn('[useLiveRoomPage] 防挂机暂停业务活动失败:', e);
+        });
+      playerBridge.pause().catch((e) => {
+        console.warn('[useLiveRoomPage] 防挂机暂停播放器失败:', e);
+      });
+      // 对齐 pausePageActivities 的 App 端语义：非小程序端主动 pause 后同步 playState
+      if (!isMiniProgramEnv()) {
+        playerStore.transitionTo(PlayerStatus.PAUSED, 'hangup-popup');
+      }
+    },
+    onResume: async () => {
+      try {
+        // 先恢复播放器（仅此前正在播的场景），再走统一业务恢复入口：
+        // 观看计时（锚点续投）+ 奖励活动。若此刻播放尚未回到稳定态，
+        // resumePlaybackRelatedActivities 内部会挂起延迟复检自动补恢复，不会卡死。
+        if (hangUpWasPlayingBeforePopup) {
+          await playerBridge.play().catch((e) => {
+            console.warn('[useLiveRoomPage] 防挂机恢复播放失败:', e);
+          });
+        }
+        await resumePlaybackRelatedActivities('hangup-confirm');
+      } catch (e) {
+        console.warn('[useLiveRoomPage] 防挂机恢复业务活动失败:', e);
+      }
+    }
+  });
+
+  // 防挂机：播放期间计时，暂停时停表（弹窗确认后由 handleHangUpConfirm 重新随机计时）
+  watch(
+    () => playerStore.playState,
+    (state) => {
+      if (state === PlayerStatus.PLAYING) {
+        startHangUpCheck();
+      } else if (state === PlayerStatus.PAUSED) {
+        stopHangUpCheck();
+      }
+    }
+  );
 
   // ✅ 播放器组件重建 key（刷新按钮点击时更新，触发 BasePlayer 组件重新挂载）
   const playerKey = ref(0);
@@ -2480,6 +2543,8 @@ export function useLiveRoomPage() {
     if (courseStatus.value !== CourseStatusEnum.success || isCourseEnded.value) return 'course-not-active';
     if (!isNetworkAvailable.value) return 'network-unavailable';
     if (hasErrorOverlayShown.value) return 'overlay-visible';
+    // ✅ 防挂机弹窗可见：弹窗触发的 pause 不是真异常，确认后由 handleHangUpConfirm 主动恢复
+    if (hangUpPopupShowRef.value) return 'hangup-popup-visible';
     if (isRefreshingPlayer.value) return 'refreshing-player';
     if (activeInterruptionSources.size > 0) return `interrupted-${[...activeInterruptionSources].join(',')}`;
 
@@ -6034,6 +6099,12 @@ export function useLiveRoomPage() {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    // 防挂机弹窗（hangUpTips 文案 + 确定恢复）
+    hangUpPopupShow: hangUpPopupShowRef,
+    hangUpTips: hangUpTipsRef,
+    handleHangUpConfirm,
+    // 防挂机活跃交互重置（聊天发言时调用）
+    resetHangUpCheck,
     watchedSeconds,
     businessMessage,
     onlineCount,

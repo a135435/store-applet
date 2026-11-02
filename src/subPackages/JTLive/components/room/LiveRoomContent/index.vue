@@ -180,6 +180,9 @@
       <JPopupNotice v-if="!isNotStarted && showSystemPopup" :show="showSystemPopup" :type="JPopupNoticeTypeEnum.primary"
         :is-can-close="true" :title="systemPopupTitle" :content="systemPopupContent" sub-content=""
         @update:show="handleSystemPopupVisibleChange" />
+      <!-- 防挂机弹窗：hangUpTips 随弹窗展示，确定后恢复播放与奖励链路 -->
+      <HangUpDialog v-if="!isNotStarted" v-model:show="hangUpPopupShow" :tips="hangUpTips"
+        @confirm="handleHangUpConfirm" />
       <CourseCheckInPopup v-if="!isNotStarted && shouldRenderCheckInPopup" />
       <QuestionsPopup v-if="!isNotStarted && shouldRenderQuestionsPopup" />
       <AnswerResultNotice v-if="!isNotStarted && shouldRenderAnswerResultNotice" />
@@ -215,6 +218,7 @@ import AnswerRewardPopup from '@/subPackages/JTLive/components/reward/AnswerRewa
 import GoodsPushPopup from '@/subPackages/JTLive/components/store/GoodsPushPopup/index.vue'
 import RecommendGoodsCard from '@/subPackages/JTLive/components/store/RecommendGoodsCard/index.vue'
 import StorePopup from '@/subPackages/JTLive/components/store/StorePopup/index.vue'
+import HangUpDialog from '@/components/HangUpDialog/index.vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { useVirtualNumber } from '@/subPackages/JTLive/hooks/useVirtualNumber'
 import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
@@ -281,6 +285,8 @@ const {
   descContent,
   updateCommentInput,
   handleSendComment: submitComment,
+  // 防挂机活跃交互重置（用户发言视为活跃）
+  resetHangUpCheck,
 } = pageContext
 
 const {
@@ -306,6 +312,10 @@ const {
   showSystemPopup,
   systemPopupTitle,
   systemPopupContent,
+  // 防挂机弹窗
+  hangUpPopupShow,
+  hangUpTips,
+  handleHangUpConfirm,
   showPointsNotice,
   showCheckInPopup,
   showAnswerEntry,
@@ -549,6 +559,9 @@ async function handleSendComment(value: string) {
   if (!content) {
     return
   }
+
+  // 用户主动发言视为活跃交互，重置防挂机计时（弹窗展示中由 hook 内部忽略）
+  resetHangUpCheck()
 
   updateCommentInput(content)
 
