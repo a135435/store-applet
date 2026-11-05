@@ -27,6 +27,7 @@
     "dev:mp-qq": "uni -p mp-qq",
     "dev:mp-toutiao": "uni -p mp-toutiao",
     "dev:mp-weixin": "cross-env NODE_ENV=development node ./scripts/dev.wx.js",
+    "dev:mp-weixin:meixuanuat": "cross-env NODE_ENV=development node ./scripts/dev.wx.js --mode meixuanuat",
     "sync:cdn-images": "node ./scripts/exportCdnImages.js production",
     "compress:static-images": "node ./scripts/compressStaticServerImages.js",
     "compress:static-images:dry-run": "node ./scripts/compressStaticServerImages.js --dry-run",

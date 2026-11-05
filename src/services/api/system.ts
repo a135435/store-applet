@@ -16,6 +16,8 @@ const enum SystemApiEnum{
 	getAboutUs = "/applet/aboutUs/get",
 	addComplaint = "/applet/complaint/add",
 	getContactUs = "/applet/globalConfigs/getContactUs",
+	/** 商品优惠券抵扣金额为0是否为无上限抵扣（true=无上限，上限为商品金额；false=不参与优惠，默认否） */
+	getCouponZeroDeductibleUnlimited = "/applet/globalConfigs/getCouponZeroDeductibleUnlimited",
 
 }
 interface SystemConfigParams{
@@ -127,5 +129,14 @@ export async function getContactUs() {
 		requestConfig:{
             withToken:false
         }
+	})
+}
+/** 商品优惠券抵扣金额为0是否为无上限抵扣（true=无上限，上限为商品金额；false=不参与优惠） */
+export async function getCouponZeroDeductibleUnlimited() {
+	return JRequest.get<any>({
+		url:SystemApiEnum.getCouponZeroDeductibleUnlimited,
+		requestConfig:{
+			withToken:false
+		}
 	})
 }

@@ -4,6 +4,9 @@
     - 内部维护本地选择态（localCoupons），只有点击“确认”才回传给父页面
     - 规则：一券一品（按 productId 去重），且仅可绑定“可抵扣金额 > 0”的商品
     - 规则：选券时自动绑定到未绑定商品中“可抵扣金额最大”的商品
+    - 例外：couponOverlay=2 的可叠加券支持多选/同品叠加，不占一券一品名额，但与不可叠加券互斥
+    - 例外：不可叠加券（couponOverlay!==2）仅可单独使用，不能与其他任何优惠券同时使用
+    - 零抵扣开关：deductibleAmount 显式返回 0 时按接口开关折算为“无上限抵扣”（上限=商品金额）
     - 顶部共抵扣金额展示“实际抵扣”（券面额与商品可抵扣取 min）
   -->
   <van-popup
@@ -81,6 +84,8 @@
                 <text class="name">{{ item.couponName }}</text>
                 <text class="date">有效期至 {{ item.effectiveEndDate }}</text>
                 <text class="desc">{{ formatDescription(item) }}</text>
+                <!-- 叠加属性展示：后端未返回 couponOverlay 时不展示 -->
+                <text v-if="getOverlayText(item)" class="desc overlay-desc">{{ getOverlayText(item) }}</text>
               </view>
               <!-- 选择按钮 -->
               <view class="check-wrap">
@@ -120,6 +125,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from "vue";
 import closeIcon from "@/static/images/popup/closeIcon.png";
+import { getCouponZeroDeductibleUnlimited } from "@/services/api/system";
 
 // 当前文件内定义的 DTO 仅用于本组件渲染/逻辑。
 // 父页面传入 couponList / goodsList 时字段可能更多，这里只关心用到的部分。
@@ -128,7 +134,7 @@ export interface CouponManageDTO {
     applyScope?: number;
     /** 优惠券名称，最大25字符 */
     couponName?: string;
-    /** 优惠券叠加：1-不可叠加（默认） */
+    /** 优惠券叠加：1-不可叠加（默认，仅可单独使用，不能与其他任何优惠券同时使用），2-可叠加（可多选/同品叠加，与不可叠加券互斥） */
     couponOverlay?: number;
     /** 优惠券类型：1-通用商品券（默认） */
     couponType?: number;
@@ -331,6 +337,21 @@ const pidToKey = (pid: unknown) => {
   return String(pid);
 };
 
+// 全局开关（系统参数）：商品购物项 deductibleAmount=0 时是否视为"无上限抵扣"（上限=商品金额）。
+// true=无上限抵扣；false/接口失败=不参与优惠（默认否，与后端默认一致）。
+// 模块级缓存 Promise，整个应用生命周期只拉取一次；失败降级为 false，不阻断用券链路。
+let zeroDeductibleUnlimitedCache: Promise<boolean> | null = null;
+const fetchZeroDeductibleUnlimited = (): Promise<boolean> => {
+  if (!zeroDeductibleUnlimitedCache) {
+    zeroDeductibleUnlimitedCache = getCouponZeroDeductibleUnlimited()
+      // JRequest 已解包业务信封（resolve 的是 data 字段本身），此处 res 即 boolean
+      .then((res) => res === true)
+      .catch(() => false);
+  }
+  return zeroDeductibleUnlimitedCache;
+};
+const zeroDeductibleUnlimited = ref(false);
+
 // 弹窗打开时初始化本地券列表：
 // - 使用 props.couponList 深拷贝一份作为本地选择态（未点“确认”不影响父组件）
 // - 保证“一品一券”（按 productId 去重，同商品不同规格算一个）
@@ -339,16 +360,18 @@ const pidToKey = (pid: unknown) => {
 const initLocalCoupons = () => {
   localCoupons.value = props.couponList.map((c) => ({ ...c }));
 
+  // “一券一品”占用集合只统计不可叠加券；可叠加券（couponOverlay===2）不占名额
   const usedProductIds = new Set<string>();
   for (const c of localCoupons.value) {
-    // ...
     if (!c.isSelector) continue;
+    const overlay = c.couponOverlay === 2;
     if (!c.productId) {
-      const bind = pickLargestUnboundProduct(usedProductIds);
+      // 未绑定：不可叠加绑“未占用商品中最大”，可叠加绑“全部可抵扣商品中最大”
+      const bind = overlay ? pickLargestProduct() : pickLargestUnboundProduct(usedProductIds);
       if (bind) {
         c.productId = bind.productId;
         c.productName = bind.productName;
-        usedProductIds.add(bind.productIdKey);
+        if (!overlay) usedProductIds.add(bind.productIdKey);
       } else {
         c.isSelector = false;
         c.productId = undefined;
@@ -358,20 +381,31 @@ const initLocalCoupons = () => {
     }
 
     const pidKey = pidToKey(c.productId);
-    if (!pidKey || usedProductIds.has(pidKey) || !getDeductibleProducts().has(pidKey)) {
+    // 绑定商品不存在/不可抵扣：一律清选
+    if (!pidKey || !getDeductibleProducts().has(pidKey)) {
       c.isSelector = false;
       c.productId = undefined;
       c.productName = undefined;
       continue;
     }
-    usedProductIds.add(pidKey);
+    // 不可叠加券与已占用商品冲突：清选；可叠加券允许同品叠加，不占用名额
+    if (!overlay && usedProductIds.has(pidKey)) {
+      c.isSelector = false;
+      c.productId = undefined;
+      c.productName = undefined;
+      continue;
+    }
+    if (!overlay) usedProductIds.add(pidKey);
   }
 };
 
 watch(
   () => props.show,
-  (val) => {
-    if (val) initLocalCoupons();
+  async (val) => {
+    if (!val) return;
+    // 先确保开关已就绪再初始化，避免首开的本地券列表按旧规则（0=不可用）清理
+    zeroDeductibleUnlimited.value = await fetchZeroDeductibleUnlimited();
+    initLocalCoupons();
   }
 );
 
@@ -437,7 +471,12 @@ const getUniqueProducts = () => {
     const unit = Number(g.priceType === 0 ? g.price : g.activityPrice) || 0;
     const count = Number(g.count) || 1;
     const amount = unit * count;
-    const deductibleAmount = Number(g.deductibleAmount || 0);
+    // 有效可抵扣金额：
+    // - 开关开启且后端"显式返回" 0 → 视为无上限抵扣，封顶到商品金额
+    // - 字段缺失（旧版后端不返回）不按 0 放开，仍视为不参与优惠，保持兼容
+    const rawDeductible = typeof g.deductibleAmount === "number" ? g.deductibleAmount : null;
+    const deductibleAmount =
+      zeroDeductibleUnlimited.value && rawDeductible === 0 ? amount : rawDeductible || 0;
     const name = String(g.productFrontName || g.productName || "");
     const prev = map.get(pidKey);
     if (
@@ -451,7 +490,8 @@ const getUniqueProducts = () => {
   return map;
 };
 
-// 可绑定商品集合：只保留 deductibleAmount > 0 的商品。
+// 可绑定商品集合：只保留 deductibleAmount > 0 的商品（deductibleAmount 为 getUniqueProducts
+// 计算后的“有效可抵扣金额”，开关开启时 0 已被折算为商品金额）。
 // 该集合的 size 即“一券一品”的上限（比如 3 个商品只有 1 个可抵扣，则最多选 1 张券）。
 const getDeductibleProducts = () => {
   const map = new Map<
@@ -466,7 +506,8 @@ const getDeductibleProducts = () => {
 
 const uniqueProductCount = computed(() => getDeductibleProducts().size);
 
-// 当前已被券绑定的商品（按 productId 去重口径）
+// 当前已被“所有选中券”（含可叠加券）绑定的商品（按 productId 去重口径）。
+// 不可叠加券选绑定时需避开这些商品（不可叠加 = 不能与其他任何券同品）。
 const getBoundProductIds = () => {
   const set = new Set<string>();
   const deductibleProducts = getDeductibleProducts();
@@ -476,6 +517,11 @@ const getBoundProductIds = () => {
   }
   return set;
 };
+
+// 是否存在已选中的“不可叠加”券（couponOverlay!==2）。
+// 不可叠加券仅可单独使用：只要它处于选中态，其他所有券（含可叠加券）都不可再选。
+const hasExclusiveSelected = () =>
+  localCoupons.value.some((c) => c.isSelector && c.couponOverlay !== 2);
 
 // 规则：当勾选一张“可用券”时，如果有多个未绑定商品，则绑定给
 // “未绑定商品中可抵扣金额(deductibleAmount)最大”的商品。
@@ -489,10 +535,21 @@ const pickLargestUnboundProduct = (bound: Set<string>) => {
   return products[0];
 };
 
-// 规则：如果已绑定商品数量 == 去重后的商品数量，则其余未选择优惠券禁用
+// 可叠加券绑定：从全部可抵扣商品中取“可抵扣金额最大”的商品，
+// 允许与已绑定券同品叠加（等价于在无占用集合下挑选）。
+const pickLargestProduct = () => pickLargestUnboundProduct(new Set<string>());
+
+// 禁用规则：
+// - 无可抵扣商品：全部券禁用
+// - 已选不可叠加券：其他所有券禁用（不可叠加券仅可单独使用）
+// - 不可叠加券本身：有任何其他券被选中时禁用
+// - 可叠加券：除上述情况外永不置灰，支持多选
 const isCouponDisabled = (item: CouponManageDTO) => {
   if (item.isSelector) return false;
-  return getBoundProductIds().size >= uniqueProductCount.value;
+  if (uniqueProductCount.value <= 0) return true;
+  if (hasExclusiveSelected()) return true;
+  if (item.couponOverlay !== 2 && localCoupons.value.some((c) => c.isSelector)) return true;
+  return false;
 };
 
 const formatDiscountAmount = (item: CouponManageDTO) => {
@@ -517,6 +574,13 @@ const getScopeText = (item: CouponManageDTO) => {
   return "指定商品可用";
 };
 
+// 叠加属性文案：后端未返回 couponOverlay 时不展示（与 App 端领券弹窗口径一致）
+const getOverlayText = (item: CouponManageDTO) => {
+  const overlay = item.couponOverlay;
+  if (overlay == null) return "";
+  return overlay === 2 ? "可叠加使用，下单可抵扣" : "不可叠加使用";
+};
+
 const getGoodsList = (item: CouponManageDTO) => {
   // 仅选中的券才允许展示绑定商品信息
   if (!item.isSelector) return [];
@@ -533,7 +597,9 @@ const getGoodsList = (item: CouponManageDTO) => {
 
 // 点击券卡片：
 // - 已选：取消选择并清空绑定商品
-// - 未选：若达到“一品一券”上限则提示并拦截；否则自动绑定到合适商品并选中
+// - 未选（不可叠加 couponOverlay!==2）：仅可单独使用，已有任何其他券被选中时拦截提示；
+//   绑定到“未被任何券占用的商品中可抵扣最大”的商品
+// - 未选（可叠加 couponOverlay===2）：多张可叠加券可多选/同品叠加，但与不可叠加券互斥
 const onSelectCoupon = (index: number) => {
   const target = localCoupons.value[index];
   if (!target) return;
@@ -546,24 +612,35 @@ const onSelectCoupon = (index: number) => {
     return;
   }
 
-  const bound = getBoundProductIds();
-  // 没有任何可抵扣商品时：全部券都不可选
+  // 没有任何可抵扣商品时：全部券都不可选（券绑定商品后才有抵扣意义）
   if (uniqueProductCount.value <= 0) {
     if (typeof uni !== "undefined" && uni.showToast) {
       uni.showToast({ title: "暂无可抵扣商品，无法使用优惠券", icon: "none" });
     }
     return;
   }
-  // 已达到一券一品上限：其余券禁用
-  if (bound.size >= uniqueProductCount.value) {
-    if (typeof uni !== "undefined" && uni.showToast) {
-      uni.showToast({ title: "每个商品仅可使用一张优惠券", icon: "none" });
-    }
-    return;
-  }
 
-  // 自动绑定：选择未绑定商品中可抵扣金额最大的商品
-  const bind = pickLargestUnboundProduct(bound);
+  const overlay = target.couponOverlay === 2;
+  let bind = null;
+  if (overlay) {
+    // 可叠加券：与不可叠加券互斥
+    if (hasExclusiveSelected()) {
+      if (typeof uni !== "undefined" && uni.showToast) {
+        uni.showToast({ title: "不可叠加优惠券仅可单独使用，请先取消后再选择其他优惠券", icon: "none" });
+      }
+      return;
+    }
+    bind = pickLargestProduct();
+  } else {
+    // 不可叠加券：仅可单独使用，不能与其他任何优惠券同时使用
+    if (localCoupons.value.some((c) => c.isSelector)) {
+      if (typeof uni !== "undefined" && uni.showToast) {
+        uni.showToast({ title: "不可叠加优惠券仅可单独使用，请先取消其他已选优惠券", icon: "none" });
+      }
+      return;
+    }
+    bind = pickLargestUnboundProduct(getBoundProductIds());
+  }
   if (!bind) return;
 
   target.isSelector = true;
@@ -776,6 +853,11 @@ const onClose = () => {
     .desc {
       font-size: 22rpx;
       color: #AF808A;
+    }
+
+    /* 叠加属性文案：与门槛文案同行排布，突出可叠加券 */
+    .overlay-desc {
+      color: #fb4e5f;
     }
   }
 
