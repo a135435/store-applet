@@ -27,7 +27,7 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getLoginCode } from '@/utils/wxSdkUtils/account'
-import { accountLogin } from '@/services/api/account'
+import { accountLogin, wxAuthLogin } from '@/services/api/account'
 import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
 
@@ -40,7 +40,9 @@ const imgAuthFail = getStaticImageUrl('app-auth/auth-fail.png')
 /**
  * App 中转登录授权页（被 packages/store App 端 launchMiniProgram 拉起）
  *
- * 流程：wx.login → accountLogin（同一套后端，token 通用）→ navigateBackMiniProgram 回传 token/userInfo
+ * 流程双轨：
+ * - 带 loginKey（新版 App）：wx.login → wxAuthLogin 仅绑定 code → navigateBackMiniProgram 回传 loginKey，App 端轮询 getWxAuthStatus 收口
+ * - 不带 loginKey（旧版 App）：wx.login → accountLogin → extraData 回传 token/userInfo
  * App 侧 App.vue handleAppReturnFromWX 解析 extraData.token 写入 userStore + onMallLoginSuccess
  *
  * @param from  来源标识，'app-login' 表示 App 中转拉起
@@ -51,9 +53,11 @@ const tipText = ref('正在使用微信登录')
 const authStatus = ref<'loading' | 'success' | 'fail'>('loading')
 const fromApp = ref(false)
 const appParameter = ref('')
+const loginKey = ref('')
 onLoad((options: any) => {
   appParameter.value = ''
   fromApp.value = options?.from === 'app-login'
+  loginKey.value = options?.loginKey || ''
   if (fromApp.value) {
     // App 中转拉起：自动静默登录（wx.login 无需用户授权动作）
     doLogin()
@@ -73,6 +77,31 @@ const doLogin = async () => {
   tipText.value = '正在使用微信登录'
   try {
     const code = await getLoginCode()
+    if (loginKey.value) {
+      // wxAuth 双轨：仅绑定 code 到 loginKey，token 由 App 端轮询 getWxAuthStatus 收口
+      const ok = await wxAuthLogin({ loginKey: loginKey.value, code })
+      if (!ok) {
+        throw new Error('微信授权绑定失败')
+      }
+      appParameter.value = `from=app-login&loginKey=${loginKey.value}`
+      wx.navigateBackMiniProgram({
+        extraData: {
+          from: 'app-login',
+          loginKey: loginKey.value,
+        },
+        success: () => console.log('[app-auth] wxAuth 绑定成功，已回传 App（轮询收口）'),
+        fail: (err: any) => {
+          console.error('[app-auth] 回传 App 失败', err)
+          authStatus.value = 'fail'
+          tipText.value = '返回APP失败，请手动切换回APP'
+          uni.showToast({ title: '请手动返回App', icon: 'none' })
+        },
+      })
+      // 回传成功时也显示成功状态（navigateBackMiniProgram 可能已跳走，兜底展示）
+      authStatus.value = 'success'
+      return
+    }
+    // 旧链路：accountLogin 直接持 token 回传 extraData（兼容旧版 App 拉起）
     const userInfo = await accountLogin({ code })
     if (!userInfo?.token) {
       throw new Error('未获取到登录凭证')

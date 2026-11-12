@@ -6,7 +6,8 @@ const enum AccountApiEnum{
 	login="/applet/login",
 	jtlogin="/applet/jtLogin",
 	getStateInfo = '/applet/redirect',
-	getPhone = '/applet/getAppletPhone'
+	getPhone = '/applet/getAppletPhone',
+	wxAuthLogin = '/app/wxAuth/login'
 }
 
 
@@ -55,6 +56,22 @@ export async function accountjtLogin(params:AccountjtLoginParams){
 		url:_url,
 		requestConfig:{
 			withToken:true
+		}
+	})
+}
+export async function wxAuthLogin(params:{
+	loginKey:string,
+	code:string
+}){
+	return JRequest.post<boolean>({
+		url:AccountApiEnum.wxAuthLogin,
+		params:{data:{
+			loginKey:params.loginKey,
+			code:params.code
+		}},
+		requestConfig:{
+			withToken:false,
+			enableTokenRefresh:false
 		}
 	})
 }
