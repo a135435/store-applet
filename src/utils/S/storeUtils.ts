@@ -28,7 +28,9 @@ export const saleComputedSum = (sale: number): string => {
     return minSize + UNIT;
   }
   if (sale >= maxSize) {
-    return maxSize + UNIT;
+    // 万级档位递增：10000+ / 20000+ / 30000+ ...（向下取整到万，不封顶）
+    // 注意：本函数为 S 侧副本，与商城侧 src/utils/commonUtils.ts 的 saleComputedSum 保持同步修改
+    return Math.floor(sale / maxSize) * maxSize + UNIT;
   }
   if (sale > minSize && sale < maxSize) {
     for (let i = 0; i < spaceNum; i++) {
