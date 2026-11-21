@@ -162,6 +162,15 @@
               <view class="commodity-desc pay">￥{{((OrderData.shippingFee || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
+          <!-- 订单满减（同步参考提交 3675c11a；orderFullReductionRecord 非空即参与满减，apifox AppletOrderEntityDTO/OrderFullReductionRecordDTO，档位文案由 minAmount/theoreticalPrice 前端拼接） -->
+          <van-row v-if="fullReductionRecord">
+            <van-col span="7">
+              <view class="commodity-name">订单满减<text class="fr-tier-tag">{{ fullReductionTierText }}</text></view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay fr-price">-￥{{((fullReductionRecord.fullReductionPrice || 0) / 100).toFixed(2)}}</view>
+            </van-col>
+          </van-row>
           <van-row v-if="OrderData.totalCouponPrice">
             <van-col span="7">
               <view class="commodity-name">优惠金额</view>
@@ -418,6 +427,16 @@ const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
 const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick,productStr,ComparisonTime} = order()
 const OrderData = ref(Order_Data);
+// ==================== 订单满减（2026-11-21 同步参考提交 3675c11a，apifox AppletOrderEntityDTO.orderFullReductionRecord） ====================
+/** 订单满减使用明细（后端快照，null=未参与满减，apifox OrderFullReductionRecordDTO） */
+const fullReductionRecord = computed<any>(() => (OrderData.value as any)?.orderFullReductionRecord || null);
+/** 满减档位文案：接口无 fullReductionDesc 文案字段，前端按档位快照拼接"满{下限}减{理论优惠}元"（分转元去尾零） */
+const fullReductionTierText = computed(() => {
+  const rec = fullReductionRecord.value;
+  if (!rec) return '';
+  const fmt = (fen: number) => String(parseFloat((Number(fen || 0) / 100).toFixed(2)));
+  return `满${fmt(rec.minAmount)}减${fmt(rec.theoreticalPrice)}元`;
+});
 const messageRef = ref({
   msg:'',
   show:false,
@@ -1123,6 +1142,24 @@ $top:166rpx;
         font-size: 28rpx;
         color: #333333;
         line-height: 40rpx;
+      }
+      // 订单满减行：档位标签（描边式，与参考提交 3675c11a 一致）
+      .commodity-name{
+        .fr-tier-tag{
+          margin-left: 12rpx;
+          padding: 0 10rpx;
+          font-size: 20rpx;
+          line-height: 28rpx;
+          color: #F53F3F;
+          background: #FEF1F1;
+          border: 1rpx solid rgba(245, 63, 63, 0.4);
+          border-radius: 6rpx;
+          box-sizing: border-box;
+          white-space: nowrap;
+        }
+      }
+      .fr-price{
+        color: #F53F3F;
       }
     }
     .prescription-message{
