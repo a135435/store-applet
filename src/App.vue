@@ -307,7 +307,7 @@ async function getGlobalConfigsFn() {
     // 设置商品价格是否仅会员可见
     systemStore.setIsShowPriceByVip(res.isShowPrice ?? false)
     systemStore.setIsVirtualProductAddress(res.isVirtualProductAddress ?? true)
-    // 物流渠道固定微信官方（store 初始值 1），不再消费接口下发的 logisticsChannels
+    systemStore.setLogisticsChannels(res.logisticsChannels ?? 1)
     systemStore.setIsMedicalModuleShow(res.isMedicalModuleShow || false)
     systemStore.setIsRefundRevokeEnable(res.isRefundRevokeEnable ?? true)
   } catch (error) {
