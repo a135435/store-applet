@@ -24,7 +24,7 @@ const enum OrderApiEnum{
     /** 处方药确认订单 1.2.0问诊下处方单 */
     PresConfirmOrder="/applet/order/confirmOrder/formulary",
     /** 刷新预下单信息 (confrimOrder接口返回的信息) */
-    RefreshConfirmOrder="/order/confirmOrder/refresh",
+    RefreshConfirmOrder="/applet/order/confirmOrder/refresh",
     /** 根据订单编号获取运单调用凭证（微信物流查询插件） */
     GetOrderLogistics="/applet/order/getWaybillTokenByOrderCode",
 }
