@@ -11,8 +11,6 @@ const enum PlaceOrderApi{
     presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
     /** 疗法确认订单 */
     therapyPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/therapy',
-    /** 代下单-刷新预下单信息 (confirmOrder接口返回的信息) */
-    confirmOrderRefresh = '/applet/placeOrder/order/confirmOrder/refresh',
     createOrder = '/applet/placeOrder/order/createOrder',
     orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
@@ -89,17 +87,6 @@ export async function placeTherapyPresConfirmOrder(params){
         url:`${PlaceOrderApi.therapyPresConfirmOrder}?presId=${params}`,
         requestConfig:{
             extendResHeaders:['request-no']
-        }
-    });
-}
-
-//代下单-刷新预下单信息 (confirmOrder接口返回的信息，传参/响应与 /order/confirmOrder/refresh 一致)
-export async function placeConfirmOrderRefresh(params){
-    return JRequest.post({
-        url: PlaceOrderApi.confirmOrderRefresh,
-        params,
-        requestConfig:{
-            withToken:false
         }
     });
 }
