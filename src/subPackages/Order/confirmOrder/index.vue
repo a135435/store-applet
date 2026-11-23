@@ -322,15 +322,21 @@ onLoad((e) => {
  */
 const couponConfirm = (cpnList: any[]) => {
 	console.log(couponList, '选择List优惠券');
+	// 刷新前快照券选择与最优券提示锁定态：接口报错时回滚，避免弹窗停留在被后端拒绝的勾选（如所选券不满足门槛）
+	const couponSnapshot = JSON.parse(JSON.stringify(couponList.value));
+	const tipLockedSnapshot = bestTipLocked.value;
 	if (!bestTipLocked.value && buildCouponSignature(cpnList) !== bestCouponSignature.value) {
 		bestTipLocked.value = true;
 	}
 	couponList.value = cpnList;
-	refreshConfirmOrderFn();
+	refreshConfirmOrderFn({ couponList: couponSnapshot, bestTipLocked: tipLockedSnapshot });
 }
 
-/** 刷新预下单信息 */
-const refreshConfirmOrderFn = () => {
+/**
+ * 刷新预下单信息
+ * @param couponSnapshot 选券场景的刷新前快照（券选择+最优券提示锁定态），接口报错时回滚恢复；地址变更等场景不传
+ */
+const refreshConfirmOrderFn = (couponSnapshot?: { couponList: any[]; bestTipLocked: boolean }) => {
 	const refreshParams = {
 		customerAddressVO: defaultAddress,
 		cartItemVOList:goodsData.value,
@@ -351,8 +357,13 @@ const refreshConfirmOrderFn = () => {
 		goodsData.value = res.cartItemDTOList || [];
 	}).catch(err => {
 		console.log(err, '刷新预下单信息失败');
+		// 接口报错：回滚到刷新前的券选择（新勾选可能不满足门槛被后端拒绝，不能停留在失败状态）
+		if (couponSnapshot) {
+			couponList.value = couponSnapshot.couponList;
+			bestTipLocked.value = couponSnapshot.bestTipLocked;
+		}
 		uni.showToast({
-			title: '获取邮费失败，请以实际支付为准',
+			title: `${err || '获取邮费失败，请以实际支付为准'}`,
 			icon: 'none'
 		})
 	})
