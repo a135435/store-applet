@@ -202,7 +202,7 @@ import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
 import { RefreshConfirmOrder } from "@/services/api";
-import { placeCreateOrder } from "@/services/api/placeOrder"
+import { placeCreateOrder, placeConfirmOrderRefresh } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
@@ -343,7 +343,12 @@ const refreshConfirmOrderFn = (couponSnapshot?: { couponList: any[]; bestTipLock
 		couponManageDTOList:couponList.value
 	}
 
-	RefreshConfirmOrder({data:refreshParams}).then(res => {
+	// 代下单走 placeOrder 模块刷新接口，普通下单保持原接口（传参/响应结构一致）
+	const refreshRequest = placeOrder.value == '1'
+		? placeConfirmOrderRefresh({data:refreshParams})
+		: RefreshConfirmOrder({data:refreshParams});
+
+	refreshRequest.then(res => {
 		console.log(res, '刷新预下单信息');
 		shippingFee.value = res.shippingFee;
 		money.value = res.money;
