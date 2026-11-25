@@ -32,7 +32,9 @@ export const enum OrderPayTypeEnum{
     /**纯积分支付 */
     PurePointsPayment = 4,
     /**积分+现金 */
-    PointsAndCash = 5
+    PointsAndCash = 5,
+    /**0元购 */
+    FREE_PAYMENT = 7
 }
 
 export const enum CustomerOperation{
