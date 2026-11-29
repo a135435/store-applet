@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直播间全流程详解 · 新人学习手册</title>
+<style>
+  :root {
+    --bg: oklch(97.3% 0.006 85);
+    --card: oklch(100% 0 0);
+    --ink: oklch(28% 0.012 260);
+    --ink-soft: oklch(48% 0.015 260);
+    --muted: oklch(58% 0.012 260);
+    --border: oklch(90% 0.008 260);
+    --primary: oklch(44% 0.09 250);
+    --primary-soft: oklch(95% 0.02 250);
+    --amber: oklch(72% 0.13 75);
+    --teal: oklch(56% 0.09 190);
+    --rose: oklch(58% 0.16 20);
+    --green: oklch(58% 0.12 150);
+    --violet: oklch(55% 0.16 300);
+    --orange: oklch(68% 0.14 55);
+    --slate: oklch(55% 0.03 260);
+    --radius: 14px;
+    --shadow: 0 1px 2px oklch(20% 0.02 260 / 0.05), 0 4px 16px oklch(20% 0.02 260 / 0.06);
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.85;
+    font-size: 16px;
+  }
+  code, .mono { font-family: var(--font-mono); }
+
+  /* ===== Hero ===== */
+  .hero {
+    background: linear-gradient(160deg, oklch(30% 0.06 255) 0%, oklch(38% 0.08 250) 55%, oklch(45% 0.09 245) 100%);
+    color: oklch(98% 0.005 250);
+    padding: 64px 20px 72px;
+  }
+  .hero-inner { max-width: 880px; margin: 0 auto; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .badge {
+    font-size: 12.5px; padding: 3px 12px; border-radius: 999px;
+    background: oklch(100% 0 0 / 0.14); border: 1px solid oklch(100% 0 0 / 0.25);
+    letter-spacing: 0.3px;
+  }
+  .hero h1 { font-size: clamp(28px, 4.5vw, 42px); font-weight: 800; letter-spacing: 1px; margin-bottom: 14px; }
+  .hero .subtitle { font-size: 16.5px; opacity: 0.88; max-width: 640px; }
+  .formula {
+    margin-top: 26px; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: oklch(100% 0 0 / 0.1); border: 1px dashed oklch(100% 0 0 / 0.35);
+    border-radius: 12px; padding: 12px 20px; font-size: 15.5px; font-weight: 600;
+  }
+  .formula .part {
+    background: oklch(100% 0 0 / 0.16); padding: 2px 12px; border-radius: 8px;
+  }
+  .formula .plus { opacity: 0.6; font-weight: 400; }
+
+  /* ===== TOC nav ===== */
+  .toc {
+    position: sticky; top: 0; z-index: 50;
+    background: oklch(100% 0 0 / 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .toc-inner {
+    max-width: 880px; margin: 0 auto; padding: 10px 20px;
+    display: flex; gap: 6px;
+  }
+  .toc a {
+    text-decoration: none; color: var(--ink-soft); font-size: 13.5px;
+    padding: 4px 12px; border-radius: 999px; flex-shrink: 0;
+    transition: all 0.15s ease-out;
+  }
+  .toc a:hover { background: var(--primary-soft); color: var(--primary); }
+
+  /* ===== Layout ===== */
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 20px; }
+  section { margin-bottom: 44px; }
+  h2 {
+    font-size: 24px; font-weight: 800; letter-spacing: 0.5px;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 12px;
+  }
+  .stage-num {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #fff;
+    font-family: var(--font-mono);
+  }
+  h3 { font-size: 17px; font-weight: 700; margin: 22px 0 10px; color: var(--ink); }
+  .stage-sub { color: var(--muted); font-size: 14.5px; margin-bottom: 18px; padding-left: 50px; }
+  p { margin-bottom: 12px; }
+  .file-path {
+    font-family: var(--font-mono); font-size: 12.5px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 12px; display: inline-block; margin-bottom: 16px;
+    word-break: break-all;
+  }
+  strong { font-weight: 700; }
+  em { font-style: normal; color: var(--primary); font-weight: 600; }
+
+  /* ===== Overview timeline ===== */
+  .overview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+  .ov-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; position: relative; box-shadow: var(--shadow);
+  }
+  .ov-card .ov-num {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: #fff;
+    width: 22px; height: 22px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px;
+  }
+  .ov-card .ov-title { font-size: 14px; font-weight: 700; line-height: 1.4; }
+  .ov-card .ov-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+
+  /* ===== Cards & blocks ===== */
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 24px 26px; margin-bottom: 16px;
+  }
+  .panel-title {
+    font-size: 14px; font-weight: 800; letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  ul.plain { padding-left: 22px; margin-bottom: 8px; }
+  ul.plain li { margin-bottom: 8px; }
+  ul.plain li::marker { color: var(--primary); }
+
+  ol.steps { padding-left: 22px; margin-bottom: 8px; }
+  ol.steps li { margin-bottom: 10px; }
+  ol.steps li::marker { color: var(--primary); font-weight: 700; }
+
+  /* ===== API table ===== */
+  table.api { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.api th {
+    text-align: left; padding: 9px 10px; font-size: 12.5px; letter-spacing: 1px;
+    color: var(--muted); border-bottom: 2px solid var(--border); white-space: nowrap;
+  }
+  table.api td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.api tr:last-child td { border-bottom: none; }
+  .api-path {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    background: var(--primary-soft); color: var(--primary);
+    padding: 2px 8px; border-radius: 6px; display: inline-block; margin-bottom: 3px;
+    word-break: break-all;
+  }
+  .method {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 800;
+    padding: 1px 7px; border-radius: 5px; color: #fff; margin-right: 6px;
+    letter-spacing: 0.5px;
+  }
+  .m-get { background: var(--green); }
+  .m-post { background: var(--amber); color: oklch(25% 0.05 75); }
+  .api-name { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+  /* ===== Callouts ===== */
+  .callout {
+    border-radius: 12px; padding: 14px 18px; margin: 14px 0;
+    font-size: 14.5px; border-left: 4px solid;
+  }
+  .callout .co-label { font-weight: 800; margin-right: 6px; }
+  .c-analogy { background: oklch(96% 0.03 85); border-color: var(--amber); }
+  .c-analogy .co-label { color: oklch(48% 0.09 75); }
+  .c-pit { background: oklch(96% 0.02 25); border-color: var(--rose); }
+  .c-pit .co-label { color: var(--rose); }
+  .c-interview { background: oklch(95% 0.025 260); border-color: var(--primary); }
+  .c-interview .co-label { color: var(--primary); }
+  .c-sdk { background: oklch(96% 0.03 150); border-color: var(--green); }
+  .c-sdk .co-label { color: var(--green); }
+
+  /* ===== compare table ===== */
+  table.compare { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  table.compare th, table.compare td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  table.compare th { background: oklch(95.5% 0.01 255); font-size: 13.5px; }
+  table.compare tr:last-child td { border-bottom: none; }
+  td.hl { color: var(--primary); font-weight: 600; }
+
+  /* ===== FAQ ===== */
+  details {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    margin-bottom: 10px; box-shadow: var(--shadow); overflow: hidden;
+  }
+  summary {
+    cursor: pointer; padding: 15px 20px; font-weight: 700; font-size: 15px;
+    list-style: none; position: relative; user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "点击展开"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    font-size: 11.5px; color: var(--muted); font-weight: 500;
+    background: var(--bg); padding: 2px 10px; border-radius: 999px;
+    transition: all 0.15s ease-out;
+  }
+  details[open] summary::after { content: "收起"; }
+  details .answer { padding: 0 20px 16px; font-size: 14.5px; color: var(--ink-soft); border-top: 1px dashed var(--border); padding-top: 12px; margin: 0 0 0; }
+
+  /* ===== flow line ===== */
+  .flow-line {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-family: var(--font-mono); font-size: 12.5px; margin: 10px 0 4px;
+  }
+  .flow-node {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 4px 10px; font-weight: 600; color: var(--ink-soft); box-shadow: var(--shadow);
+  }
+  .flow-arrow { color: var(--muted); }
+
+  footer {
+    border-top: 1px solid var(--border); margin-top: 60px;
+    padding: 32px 20px 48px; text-align: center; color: var(--muted); font-size: 13.5px;
+  }
+  footer .f-title { font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+
+  @media (max-width: 720px) {
+    .overview-grid { grid-template-columns: repeat(2, 1fr); }
+    .stage-sub { padding-left: 0; }
+    h2 { flex-wrap: wrap; }
+    .panel { padding: 18px 16px; }
+    table.api { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="badge-row">
+      <span class="badge">UniApp</span><span class="badge">Vue 3</span><span class="badge">TypeScript</span>
+      <span class="badge">Pinia</span><span class="badge">腾讯 LiteChat IM</span><span class="badge">Aegis 监控</span>
+      <span class="badge">微信小程序 · Skyline</span>
+    </div>
+    <h1>直播间是怎么跑起来的？</h1>
+    <p class="subtitle">从用户点开一个链接，到退出直播间被清理干净 —— 前端每一步做了什么、调了哪个后端接口。写给刚入行的新人，保证你能读懂。</p>
+    <div class="formula">
+      直播间&nbsp;=&nbsp;<span class="part">视频播放器</span><span class="plus">＋</span><span class="part">IM 聊天室</span><span class="plus">＋</span><span class="part">营销弹层</span>
+    </div>
+  </div>
+</header>
+
+<!-- ================= TOC ================= -->
+<nav class="toc">
+  <div class="toc-inner">
+    <a href="#overview">全景图</a>
+    <a href="#s1">① 检票登录</a>
+    <a href="#s2">② 初始化</a>
+    <a href="#s3">③ 播放器</a>
+    <a href="#s4">④ IM 弹幕</a>
+    <a href="#s5">⑤ 进房打卡</a>
+    <a href="#s6">⑥ 观看计时</a>
+    <a href="#s7">⑦ 边看边买</a>
+    <a href="#s8">⑧ 退出清理</a>
+    <a href="#compare">直播 vs 录播</a>
+    <a href="#quiz">面试自测</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview">
+  <h2>全景图：8 个阶段</h2>
+  <p class="stage-sub">整个直播间的生命周期，就是下面这 8 步。先混个脸熟，下面每一步都会详细展开。</p>
+  <div class="overview-grid">
+    <div class="ov-card"><span class="ov-num" style="background:var(--amber)">1</span><div class="ov-title">检票登录</div><div class="ov-desc">解析链接参数，确认你是谁</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--teal)">2</span><div class="ov-title">初始化</div><div class="ov-desc">拿直播详情：标题、地址、群号</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--rose)">3</span><div class="ov-title">起播放器</div><div class="ov-desc">video 标签播直播流</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--green)">4</span><div class="ov-title">连 IM</div><div class="ov-desc">拿到入场券，加入聊天群</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--slate)">5</span><div class="ov-title">进房打卡</div><div class="ov-desc">告诉后台"我进来了"</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--violet)">6</span><div class="ov-title">观看计时</div><div class="ov-desc">默默记秒数，定期上报</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:var(--orange)">7</span><div class="ov-title">边看边买</div><div class="ov-desc">商品、红包、答题、签到</div></div>
+    <div class="ov-card"><span class="ov-num" style="background:oklch(45% 0.05 260)">8</span><div class="ov-title">退出清理</div><div class="ov-desc">停播放器、断 IM、上报离房</div></div>
+  </div>
+  <div class="callout c-analogy">
+    <span class="co-label">💡 一个比喻：</span>把直播间想象成一家<strong>正在营业的门店</strong>——①检票确认你是会员 → ②店长调出今天的活动详情 → ③大屏幕开始放直播 → ④顾客们进群聊天 → ⑤签到打卡 → ⑥统计你逛了多久 → ⑦推销商品、发红包 → ⑧打烊时关门扫地，一样一样收拾干净。
+  </div>
+</section>
+
+<!-- ================= STAGE 1 ================= -->
+<section id="s1">
+  <h2><span class="stage-num" style="background:var(--amber)">1</span>检票登录：先确认你是谁</h2>
+  <p class="stage-sub">对应文件：<span class="mono">pages/check/index.vue</span>（检票口）＋ <span class="mono">hooks/useJTLiveLogin.ts</span>（检票员）</p>
+
+  <p>用户从分享链接或直播列表点进来，<strong>不会直接进直播间</strong>，而是先到一个几乎全白的"中转页"。它像演唱会的检票口，干三件事：看懂票上的信息、确认你有身份（token）、决定放你去哪。</p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--amber)"></span>前端做什么</div>
+    <ol class="steps">
+      <li><strong>解析链接参数</strong>：链接里带着 <code>state</code> 参数（比如 <code>sg_xxx</code>、<code>QrLink_xxx</code>），先调接口把它"翻译"成真实state，再查出这是哪场直播、属于哪个公众号。</li>
+      <li><strong>搞到登录凭证（token）</strong>：按优先级试三条路——已有社群 token 就验一下还有效；缓存里有微信 code 就直接换用户信息；都没有就用 <code>wx.login</code> 拿 code 登录。</li>
+      <li><strong>权限校验</strong>：调接口确认你有没有资格看这场直播，没资格直接弹提示拦下。</li>
+      <li><strong>分流跳转</strong>：详情里有 <code>playType</code> 字段——<em>playType = 1 是直播</em>，跳进 JTLive 直播间；否则是录播，跳去录播页。这一步就是直播和录播的"岔路口"。</li>
+    </ol>
+    <div class="callout c-analogy" style="margin-bottom:0">
+      <span class="co-label">💡 为什么要两套 token？</span>这个小程序对接两个后端：<strong>商城后端</strong>（管买东西，token 存在 <code>stores/modules/user</code>）和<strong>社群后端</strong>（管直播/录播，token 存在 <code>stores/S/user</code>）。直播属于社群业务，所以进直播间必须拿到<strong>社群 token</strong>——用的可能是商城 token 换的。
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--amber)"></span>对接的后端接口</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">getDPStateDetail</span><div class="api-name">短链二维码详情</div></td>
+        <td><code>QrLink_</code> 开头的短链解析出场景、真实 state、域名配置</td>
+        <td>链接是二维码短链时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">getActualState</span><div class="api-name">短链换真实 state</div></td>
+        <td>把 <code>sg_</code> 开头的短链翻译成真实 state</td>
+        <td>链接是 sg_ 短链时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">getOfficialState</span><div class="api-name">课程/公众号配置</div></td>
+        <td>公众号信息 + <strong>courseDto（课程详情）</strong>，里面就有 <code>playType</code></td>
+        <td>解析完短链立刻调</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">accountLogin</span><div class="api-name">商城登录</div></td>
+        <td>用 <code>wx.login</code> 的 code 换<strong>商城 token</strong> 和用户信息</td>
+        <td>没有商城 token 时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">getWXUserInfo</span><div class="api-name">code 换社群用户</div></td>
+        <td>用缓存的 code 直接换<strong>社群用户信息</strong></td>
+        <td>本地缓存有 code 时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">getMallUserInfo</span><div class="api-name">商城token换社群token</div></td>
+        <td>拿商城 token 换<strong>社群用户信息</strong>（token 过期会自动重试一次）</td>
+        <td>前面的路都走不通时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">isAllowDrainage</span><div class="api-name">观看权限</div></td>
+        <td>返回你是否被允许观看（引流白名单）</td>
+        <td>登录成功后、跳转前</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout c-interview">
+    <span class="co-label">📌 面试考点：</span>"为什么用户不能直接进直播间，要先过中转页？"——因为登录、短链解析、权限校验都是<strong>可能失败</strong>的操作，放在中转页统一处理，失败就停在原地给提示；成功了再带着干净的参数进直播间，直播间就能专心干"播"的事。
+  </div>
+</section>
+
+<!-- ================= STAGE 2 ================= -->
+<section id="s2">
+  <h2><span class="stage-num" style="background:var(--teal)">2</span>初始化：搞清楚这场直播是什么</h2>
+  <p class="stage-sub">对应文件：<span class="mono">pages/index/hooks/useLiveInit.ts</span>（总控）＋ <span class="mono">useLiveBootstrap.ts</span>（干活的）</p>
+
+  <p>过了检票口，真正进入直播间页面。总指挥 <code>useLiveInit</code> 按固定顺序串起所有准备工作，其中<strong>最重要的一步是拿直播详情</strong>——不知道播放地址和群号，后面什么都干不了。</p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--teal)"></span>前端做什么</div>
+    <ol class="steps">
+      <li><strong>调详情接口</strong>，拿到这场直播的全部"档案"：标题、封面、<em>播放地址 streamUrl</em>、<em>IM 群号 imGroupId</em>、直播状态（0 未开始 / 1 直播中 / 2 已结束）、上次观看秒数。</li>
+      <li><strong>状态裁决</strong>：如果直播未开始或已结束，直接展示对应状态页，<strong>不再初始化</strong>播放器和 IM——省资源也避免黑屏。</li>
+      <li><strong>并行拿配置</strong>：经销商配置、直播公告、在线人数，都是这个阶段顺手拉取的。</li>
+      <li><strong>时间校准</strong>：用服务器时间和本地时间算差值，后面所有倒计时（红包、签到）都按服务器时间走，防止用户改手机时间作弊。</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--teal)"></span>对接的后端接口</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/live/answerDetail</span><div class="api-name">getLiveDetail · 直播详情</div></td>
+        <td><strong>全流程最核心接口</strong>：标题、封面、播放地址、imGroupId、直播状态、上次观看秒数 watchSec</td>
+        <td>进直播间第一件事</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/dealer-member/getDealerConfig</span><div class="api-name">经销商配置</div></td>
+        <td>直播间归属经销商的配置信息</td>
+        <td>详情拿到后</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/liveConfig/get</span><div class="api-name">直播公告</div></td>
+        <td>顶部滚动的公告文案</td>
+        <td>初始化阶段</td>
+      </tr>
+    </table>
+  </div>
+  <div class="file-path">⭐ 记住 answerDetail 的返回值，第 3 步的播放地址、第 4 步的群号、第 6 步的进度恢复，全靠它。</div>
+</section>
+
+<!-- ================= STAGE 3 ================= -->
+<section id="s3">
+  <h2><span class="stage-num" style="background:var(--rose)">3</span>起播放器：画面是怎么来的</h2>
+  <p class="stage-sub">对应文件：<span class="mono">components/player/BasePlayer.vue</span> ＋ <span class="mono">modules/player/</span>（状态机、重试、切源）</p>
+
+  <div class="callout c-analogy" style="margin-top:0">
+    <span class="co-label">💡 类比：</span>直播流（m3u8）像<strong>水管里流动的水</strong>——视频不是完整文件，是一小段一小段实时送来的；录播（mp4）才像<strong>一桶完整的水</strong>，想从哪儿喝从哪儿喝。所以直播没有"进度条拖动"，只有"看最新的"。
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--rose)"></span>前端做什么</div>
+    <ol class="steps">
+      <li><strong>把播放地址塞给 <code>&lt;video&gt;</code> 标签</strong>——播放地址来自第 2 步的详情接口，<em>这一步不需要再调任何后端接口</em>。</li>
+      <li><strong>维护播放器状态机</strong>：<code>待机 Idle → 加载 Loading → 播放 Playing → 出错 Error</code>，状态只能按顺序切换，由统一的管理器管控，外部代码不许直接改。</li>
+      <li><strong>出错自动救</strong>：断网、卡顿走重试策略（retry-handler），重试太多次判定"致命错误"展示刷新按钮。</li>
+      <li><strong>默默上报监控</strong>：播放器出错/卡顿会通过 Aegis 上报自定义事件（<code>jtlive_player_error</code>、<code>jtlive_player_stall</code>），后台能看到所有用户的观看质量。</li>
+    </ol>
+    <div class="callout c-interview" style="margin-bottom:0">
+      <span class="co-label">📌 面试考点：</span>"为什么要状态机？"——播放器出问题的场景太多了（网络抖、被切后台、音频被打断）。有了状态机，任何时刻都知道"我在哪个阶段、能去哪个阶段"，恢复逻辑才不会乱。这是直播间最值得学的设计。
+    </div>
+  </div>
+  <div class="flow-line">
+    <span class="flow-node">Idle</span><span class="flow-arrow">→</span><span class="flow-node">Loading</span><span class="flow-arrow">→</span><span class="flow-node">Playing</span><span class="flow-arrow">⇄</span><span class="flow-node">Error(自动重试)</span>
+  </div>
+</section>
+
+<!-- ================= STAGE 4 ================= -->
+<section id="s4">
+  <h2><span class="stage-num" style="background:var(--green)">4</span>连 IM：弹幕的秘密</h2>
+  <p class="stage-sub">对应文件：<span class="mono">useIMConnect.ts</span> ＋ <span class="mono">modules/im/</span>（消息分发、评论存储）</p>
+
+  <p>弹幕不是前端轮询接口刷出来的，是<strong>腾讯 IM 服务器主动推</strong>给你的。前端要做的是：拿到"入场券"→连上 IM →加入这场直播的专属群。</p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--green)"></span>前端做什么</div>
+    <ol class="steps">
+      <li><strong>拿 SDK 凭证</strong>：先查 AppID，再生成当前用户的<strong>签名（userSign）</strong>——这是连 IM 的入场券。</li>
+      <li><strong>连接并加群</strong>：用腾讯 LiteChat SDK 的 <code>connect(appID, userId, userSign)</code> 连上服务器，然后 <code>joinGroup(imGroupId)</code> 加入直播间专属群（群号来自第 2 步的详情接口）。</li>
+      <li><strong>收消息并分类</strong>：SDK 收到消息 → 分发器判断类型——<em>聊天消息</em>变成滚动的弹幕；<em>控制消息</em>是后台的"指令"，比如"3号商品上架了！"，收到后自动弹出商品提示。</li>
+      <li><strong>发弹幕</strong>：用户输入文字点发送 → 调接口 → IM 群里所有人（包括自己）都收到。</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--green)"></span>对接的后端接口</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/im/getAppInfo</span><div class="api-name">IM AppID</div></td>
+        <td>IM SDK 的 AppID（连接参数之一）</td>
+        <td>连 IM 前</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/applet/live/im/genUserSign/v3</span><div class="api-name">genUserSign · 用户签名</div></td>
+        <td>当前用户的 IM 签名（入场券）</td>
+        <td>连 IM 前</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/courseLive/imSendComment</span><div class="api-name">发送弹幕</div></td>
+        <td>把用户输入的评论发进 IM 群</td>
+        <td>用户点发送时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/applet/im/getOnlineMemberNum</span><div class="api-name">在线人数</div></td>
+        <td>群在线人数（页面显示 "xx 人在线"）</td>
+        <td>初始化/需要刷新时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/live/im/sendOrderNotify</span><div class="api-name">下单通知</div></td>
+        <td>用户下单后，把"xx 刚买了商品"推到直播间</td>
+        <td>下单成功后</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout c-sdk">
+    <span class="co-label">🔗 消息流向：</span>观众发弹幕 → 后端接口 → 腾讯 IM 服务器 → <strong>推给群里所有人</strong> → 前端分发器分类 → 聊天消息进评论列表 / 控制消息触发弹窗。直播间的<strong>商品上下架、红包雨，全靠控制消息驱动</strong>，前端从不轮询。
+  </div>
+</section>
+
+<!-- ================= STAGE 5 ================= -->
+<section id="s5">
+  <h2><span class="stage-num" style="background:var(--slate)">5</span>进房打卡：告诉后台"我来了"</h2>
+  <p class="stage-sub">对应文件：<span class="mono">services/api/live.ts</span></p>
+
+  <p>播放器和 IM 都就绪后，还要调一次"打卡"接口，让后台记下你进了直播间——统计在线人数、观看记录都靠它。<strong>退出时再调一次，参数反过来。</strong></p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--slate)"></span>对接的后端接口</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/applet/live/enterOrExitLive</span><div class="api-name">进出直播间</div></td>
+        <td>参数 <code>entryOrExit=1</code> 进房 / <code>=0</code> 退房，带课程 ID</td>
+        <td>初始化完成时进房；退出时退房</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/liveVisitorEntity/enterOrExitLive</span><div class="api-name">云直播进出房</div></td>
+        <td>同上，云直播类型走这个</td>
+        <td>isCloudStream 为真时自动切换</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= STAGE 6 ================= -->
+<section id="s6">
+  <h2><span class="stage-num" style="background:var(--violet)">6</span>观看计时：默默记你的秒数</h2>
+  <p class="stage-sub">对应文件：<span class="mono">modules/watch/</span>（引擎、上报器、重试队列）</p>
+
+  <p>你看了多久，关系到完播奖励、防作弊和运营统计。前端有一个专门的计时引擎，但它<strong>不是简单 setInterval 加一加</strong>，而是一台小型状态机。</p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--violet)"></span>前端做什么</div>
+    <ol class="steps">
+      <li><strong>计时状态机</strong>：<code>未开始 → 计时中 → 暂停 → 结束</code>。只有<strong>直播进行中 + 播放器真的在播</strong>，两个条件同时满足才计时——防止黑屏挂着刷时长。</li>
+      <li><strong>增量上报</strong>：每隔一段时间把"这一小段看了多少秒"上报给后端（不是报总数），后端自己累加。</li>
+      <li><strong>失败不丢</strong>：上报失败的片段先进本地重试队列，网络恢复后补报。</li>
+      <li><strong>兜底</strong>：领奖励前、退出直播间前，强制把没报的进度补报上去。</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--violet)"></span>对接的后端接口</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/anchorPoint/videoProcessV3</span><div class="api-name">观看时长上报(锚点式)</div></td>
+        <td>上报"这段时间我看了 N 秒"的增量区间</td>
+        <td>计时中定期 + 退出兜底</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/applet/getWatchSeconds</span><div class="api-name">查累计观看秒数</div></td>
+        <td>你在本场直播累计看了多久（进度恢复用）</td>
+        <td>初始化时恢复进度</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/course/fakeLive/firstFinish</span><div class="api-name">录播首次完播</div></td>
+        <td>录播第一次达到完播条件时通知后端</td>
+        <td>录播场景，完播瞬间</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout c-interview">
+    <span class="co-label">📌 面试考点：</span>"为什么不直接每分钟上报一次总时长？"——1) 用户可能中途换设备/重进，总数会乱；2) 断网时总数对不上。报<strong>增量区间</strong> + 本地重试队列，后端按区间累加，数据既准又不怕丢。
+  </div>
+</section>
+
+<!-- ================= STAGE 7 ================= -->
+<section id="s7">
+  <h2><span class="stage-num" style="background:var(--orange)">7</span>边看边买：营销弹层全家桶</h2>
+  <p class="stage-sub">对应文件：<span class="mono">useLiveRoomFeatures.ts</span>（总装配）＋ <span class="mono">useLiveStore / useLiveRedPacket / useLiveCoupon / useLiveCheckIn / useLiveAnswer ...</span>（一个 Hook 管一个玩法）</p>
+
+  <p>这是直播间的"重头戏"。商品小黄车、红包、优惠券、签到、答题、完播奖励……每个都是一个独立弹窗 + 一个独立 Hook，<strong>互不干扰，谁出问题查谁</strong>。</p>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--orange)"></span>前端做什么</div>
+    <ul class="plain">
+      <li><strong>商品</strong>：点小黄车打开商城弹层，里面有商品列表 → SKU 选择 → 确认订单 → 地址，一条龙都在弹窗里完成。上架/下架提示由 IM 控制消息驱动。</li>
+      <li><strong>红包</strong>：入口什么时候出现、倒计时多久，由接口下发的配置决定；到点开抢，抢完领奖。</li>
+      <li><strong>签到/答题/完播奖励</strong>：到达触发时机（IM 消息或计时条件）自动弹窗，完成后调对应接口领结果。</li>
+      <li><strong>虚拟人数</strong>：基础在线人数上做随机波动展示，营造氛围（别笑，真实需求）。</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--orange)"></span>对接的后端接口（每个玩法一两个核心接口）</div>
+    <table class="api">
+      <tr><th style="width:34%">接口</th><th>给你什么</th><th style="width:26%">什么时候调</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">applet/signIn</span><div class="api-name">课程签到</div></td>
+        <td>签到结果（成功/已签过）</td>
+        <td>签到弹窗点击签到</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><span class="api-path">/applet/hbCountdown</span><div class="api-name">红包倒计时</div></td>
+        <td>红包入口什么时候出现、几点开抢</td>
+        <td>初始化/入口显示前</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/receiveTimeHb</span><div class="api-name">领时长红包</div></td>
+        <td>红包金额/积分结果</td>
+        <td>用户抢红包时</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">/applet/answerQuestions</span><div class="api-name">提交答题</div></td>
+        <td>答对与否 + 奖励结果</td>
+        <td>答题弹窗点提交</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><span class="api-path">商品/SKU/下单系列</span><div class="api-name">直播商品 & 购物车 & 订单</div></td>
+        <td>商品列表、SKU、加购、下单（封装在 <code>services/api/product.ts</code>）</td>
+        <td>商城弹层各环节</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= STAGE 8 ================= -->
+<section id="s8">
+  <h2><span class="stage-num" style="background:oklch(45% 0.05 260)">8</span>退出清理：打烊扫地</h2>
+  <p class="stage-sub">对应文件：<span class="mono">core/cleanup/</span>（三阶段清理器）＋ <span class="mono">useLiveRoomPageSession.ts</span></p>
+
+  <div class="callout c-pit" style="margin-top:0">
+    <span class="co-label">⚠️ 新人最容易踩的坑：</span>小程序里"页面切走"≠"页面关闭"！用户切个微信回个消息就回来，如果你把"暂离"当"退出"处理，人家回来就得重新进房，体验直接爆炸。所以退出分两档：
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:oklch(45% 0.05 260)"></span>两档退出，待遇完全不同</div>
+    <table class="api">
+      <tr><th style="width:22%">场景</th><th>触发</th><th style="width:40%">前端做什么</th></tr>
+      <tr>
+        <td><strong>暂离</strong></td>
+        <td>切后台 / 跳别的页面<br><code>onHide</code></td>
+        <td>暂停播放器、暂停计时，IM 连接<strong>保留</strong>，回来直接继续看</td>
+      </tr>
+      <tr>
+        <td><strong>真退出</strong></td>
+        <td>关闭页面 / 返回<br><code>onUnload</code></td>
+        <td>①停播放器 → ②断 IM（释放会话）→ ③兜底上报观看时长 → ④调 <code>enterOrExitLive(entryOrExit=0)</code> 退房 → ⑤清空所有状态、回收定时器</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout c-interview">
+    <span class="co-label">📌 面试考点：</span>"直播间怎么防内存泄漏？"——所有定时器必须注册进统一注册表（禁止裸写 setTimeout），页面卸载时清理器按<strong>三阶段</strong>收尾：先停止新操作（preCleanup）→ 再释放资源（doCleanup）→ 最后重置状态（postCleanup）。另外 IM 连接是跨分包共享的"唯一会话"，退出时必须交还，谁不还谁背锅。
+  </div>
+</section>
+
+<!-- ================= COMPARE ================= -->
+<section id="compare">
+  <h2>直播 vs 录播：一张表分清</h2>
+  <p class="stage-sub">两个模块长得像双胞胎，但驱动逻辑完全不同。面试必考。</p>
+  <table class="compare">
+    <tr><th style="width:18%">维度</th><th style="width:41%">直播（JTLive）</th><th>录播（S/Demo）</th></tr>
+    <tr>
+      <td><strong>入口标记</strong></td>
+      <td class="hl">playType = 1</td>
+      <td>playType = 0（伪直播）</td>
+    </tr>
+    <tr>
+      <td><strong>播放内容</strong></td>
+      <td>实时直播流（m3u8），像水流一样实时送来</td>
+      <td>提前录好的 mp4，像一桶完整的水</td>
+    </tr>
+    <tr>
+      <td><strong>商品触发</strong></td>
+      <td class="hl">后台发 <strong>IM 控制消息</strong>，前端收到弹窗</td>
+      <td>视频<strong>播到第 N 秒</strong>自动触发，靠播放时间轴</td>
+    </tr>
+    <tr>
+      <td><strong>为什么</strong></td>
+      <td>直播节奏是现场的，运营说了算</td>
+      <td>录播是死的，节奏在录制时就定死了</td>
+    </tr>
+    <tr>
+      <td><strong>IM 连接</strong></td>
+      <td>必须连（弹幕 + 控制消息都靠它）</td>
+      <td>连弹幕群，但商品不依赖 IM</td>
+    </tr>
+  </table>
+  <div class="callout c-analogy">
+    <span class="co-label">💡 一句话记住：</span>直播像<strong>现场主持人喊"上链接！"</strong>（消息驱动）；录播像<strong>定时闹钟</strong>（时间驱动）。
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz">
+  <h2>面试自测：能全部讲出来就算出师</h2>
+  <p class="stage-sub">先自己说一遍答案，再点开对照。说不出来就回到对应阶段重读。</p>
+
+  <details>
+    <summary>1. 为什么用户要先进中转页，而不是直接进直播间？</summary>
+    <div class="answer">登录、短链解析、权限校验都是可能失败的操作，集中在中转页处理：失败就停在原地给出提示，成功才带着干净参数进直播间，让直播间专心负责"播"。</div>
+  </details>
+  <details>
+    <summary>2. 直播间为什么有两套 token？</summary>
+    <div class="answer">项目对接两个后端：商城后端（买东西）和社群后端（直播/录播）。直播属于社群业务，进直播间必须持有社群 token，通常由商城 token 换取；请求层根据 URL 前缀自动带上对应 token。</div>
+  </details>
+  <details>
+    <summary>3. 播放器为什么设计成状态机？</summary>
+    <div class="answer">直播播放器异常场景多（断网、切后台、音频中断）。状态机（Idle→Loading→Playing→Error）让任何时刻都明确知道当前阶段，出错时能精准执行恢复/重试逻辑，而不是一堆 if 乱猜。</div>
+  </details>
+  <details>
+    <summary>4. 直播间的商品"上新弹窗"是怎么触发的？前端轮询吗？</summary>
+    <div class="answer">不是轮询。后台运营操作后通过腾讯 IM 群推送"控制消息"，前端消息分发器识别后触发弹窗。弹幕和商品指令走同一条 IM 通道，只是消息类型不同。</div>
+  </details>
+  <details>
+    <summary>5. onHide 和 onUnload 有什么区别？退出清理怎么做？</summary>
+    <div class="answer">onHide 是"暂离"（切后台/跳转），只暂停播放和计时；onUnload 才是"真退出"，按顺序：停播放器→断 IM→兜底上报观看时长→调退房接口→三阶段清理（停止新操作→释放资源→重置状态），所有定时器统一从注册表回收。</div>
+  </details>
+  <details>
+    <summary>6. 观看时长为什么报增量而不是总数？</summary>
+    <div class="answer">报"这一小段看了几秒"的增量区间，配合本地重试队列：断网不丢数据（先存本地再补报），换设备/重进也不会把总数算乱，后端按区间累加即可。</div>
+  </details>
+  <details>
+    <summary>7. 直播和录播最本质的区别是什么？</summary>
+    <div class="answer">商品触发机制：直播由 IM 控制消息实时驱动（playType=1，m3u8 直播流）；录播由播放时间轴驱动（playType=0，mp4 点播），播到预定秒数自动触发商品。</div>
+  </details>
+  <details>
+    <summary>8. 进出直播间各要调什么接口？</summary>
+    <div class="answer">进房：enterOrExitLive 传 entryOrExit=1（初始化完成时）；退房：同一个接口传 entryOrExit=0（onUnload 真退出时）。云直播走 liveVisitorEntity/enterOrExitLive。</div>
+  </details>
+</section>
+
+</main>
+
+<footer>
+  <div class="f-title">这份文档怎么用</div>
+  对照真实代码阅读：<span class="mono">src/subPackages/JTLive/</span> 下 <span class="mono">README.md</span> 和 <span class="mono">docs/</span> 有 15 篇架构文档可以深挖。<br>
+  接口地址均来自真实代码（<span class="mono">services/api/live.ts</span> / <span class="mono">im.ts</span> / <span class="mono">S/stream.ts</span>），仅供内部学习，请勿外传。
+</footer>
+
+</body>
+</html>
